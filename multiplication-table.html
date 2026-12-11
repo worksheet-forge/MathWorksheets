@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplication Table Worksheet</title>
+<style>
+  @page { size: letter; margin: 0.5in; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecef; font-family: "Helvetica Neue", Arial, sans-serif; color: #111; }
+
+  /* Controls (screen only) */
+  .controls { position: sticky; top: 0; z-index: 5; background: #1f3a5f; color: #fff;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 20px; }
+  .controls a.back { color: #fff; font-size: 15px; text-decoration: none; opacity: .85; margin-right: 4px; }
+  .controls a.back:hover { opacity: 1; text-decoration: underline; }
+  .controls h1 { font-size: 18px; margin: 0 16px 0 0; font-weight: 600; }
+  .controls button { font: inherit; font-size: 15px; padding: 9px 16px; border: 0; border-radius: 6px;
+    cursor: pointer; background: #fff; color: #1f3a5f; font-weight: 600; }
+  .controls button.primary { background: #ffc94d; color: #111; }
+  .controls label { font-size: 15px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .controls select { font: inherit; font-size: 15px; padding: 6px; border-radius: 6px; border: 0; }
+  .controls input[type=checkbox] { width: 18px; height: 18px; }
+
+  /* Sheet = one letter page */
+  .sheet { width: 8.5in; height: 11in; margin: 24px auto; background: #fff; padding: 0.5in;
+    box-shadow: 0 2px 12px rgba(0,0,0,.15); display: flex; flex-direction: column; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.2in;
+    border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 0.3in; }
+  .head > div:first-child { flex: 1; }
+  .head h2 { margin: 0; font-size: 22pt; }
+  .head .sub { font-size: 11pt; margin-top: 4px; color: #333; }
+  .fields { font-size: 12pt; line-height: 2; text-align: right; white-space: nowrap; }
+  .fields span { display: inline-block; width: 2.2in; border-bottom: 1px solid #111; }
+
+  /* The table */
+  .wrap { flex: 1; display: flex; justify-content: center; align-items: flex-start; }
+  table.mt { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .mt td, .mt th { width: var(--cs); height: var(--cs); border: 1.5px solid #111; text-align: center;
+    font-size: var(--fs); padding: 0; }
+  .mt th { background: #dfe7f1; font-weight: 700; }
+  .mt th.corner { background: #1f3a5f; color: #fff; }
+  .mt td.given { color: #555; font-weight: 400; }
+  .mt td.ans { color: #c0392b; font-weight: 700; }
+  .mt tr:nth-child(even) td { background: #f7f9fb; }
+  .key .mt td.given { color: #111; }
+  .mt td.dup, .mt tr:nth-child(even) td.dup { background: #b9c0ca; }
+
+  @media print {
+    body { background: #fff; }
+    .controls { display: none; }
+    .sheet { margin: 0; box-shadow: none; padding: 0; width: auto; height: 10in; break-after: page; }
+    .sheet:last-child { break-after: auto; }
+    .mt th, .mt th.corner, .mt tr:nth-child(even) td, .mt td.dup { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="controls">
+    <a class="back" href="./">← All worksheets</a>
+    <h1>Multiplication Table</h1>
+    <button class="primary" id="newBtn">New sheet</button>
+    <button id="printBtn">Print</button>
+    <label>Size
+      <select id="size">
+        <option value="12" selected>Up to 12</option>
+        <option value="10">Up to 10</option>
+      </select>
+    </label>
+    <label>Order
+      <select id="order">
+        <option value="in">In order (1, 2, 3…)</option>
+        <option value="mixed">Mixed up</option>
+      </select>
+    </label>
+    <label>Help
+      <select id="hints">
+        <option value="0">Blank</option>
+        <option value="0.25">Some boxes filled in</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="dupBox" checked> Gray out repeats (like 3×4 and 4×3)</label>
+    <label><input type="checkbox" id="keyBox" checked> Include answer key (page 2)</label>
+  </div>
+
+  <div id="pages"></div>
+
+<script>
+{
+  const sizeSel = document.getElementById("size");
+  const orderSel = document.getElementById("order");
+  const hintSel = document.getElementById("hints");
+  const keyBox = document.getElementById("keyBox");
+  const dupBox = document.getElementById("dupBox");
+  let rows, cols, given, dup;
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  function generate() {
+    const n = +sizeSel.value;
+    const base = Array.from({ length: n }, (_, i) => i + 1);
+    rows = orderSel.value === "mixed" ? shuffle(base.slice()) : base.slice();
+    cols = orderSel.value === "mixed" ? shuffle(base.slice()) : base.slice();
+    const p = +hintSel.value, seen = new Set();
+    given = new Set(); dup = new Set();
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const pair = Math.min(rows[r], cols[c]) + "x" + Math.max(rows[r], cols[c]);
+      if (seen.has(pair)) dup.add(r + "," + c); else seen.add(pair);
+    }
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+      if (!dup.has(r + "," + c) && Math.random() < p) given.add(r + "," + c);
+    render();
+  }
+
+  function tableHTML(isKey) {
+    const n = rows.length;
+    const cs = (7.3 / (n + 1)).toFixed(3) + "in";            // square cells that fill the page width
+    const fs = n > 10 ? "15pt" : "17pt";
+    let h = `<table class="mt" style="--cs:${cs};--fs:${fs}"><tr><th class="corner">×</th>${cols.map(c => `<th>${c}</th>`).join("")}</tr>`;
+    rows.forEach((r, ri) => {
+      h += `<tr><th>${r}</th>`;
+      cols.forEach((c, ci) => {
+        const g = given.has(ri + "," + ci);
+        if (dupBox.checked && dup.has(ri + "," + ci)) h += `<td class="dup"></td>`;
+        else if (g) h += `<td class="given">${r * c}</td>`;
+        else h += isKey ? `<td class="ans">${r * c}</td>` : `<td></td>`;
+      });
+      h += `</tr>`;
+    });
+    return h + `</table>`;
+  }
+
+  function render() {
+    const n = rows.length, mixed = orderSel.value === "mixed";
+    const instr = `Multiply the number at the left of each row by the number at the top of each column.${mixed ? " The numbers are mixed up, so look carefully!" : ""}${dupBox.checked ? " Skip the gray boxes: they repeat a fact you already did." : ""}`;
+    document.getElementById("pages").innerHTML = `
+      <section class="sheet">
+        <div class="head">
+          <div><h2>Multiplication Table</h2><div class="sub">1–${n} · ${instr}</div></div>
+          <div class="fields">Name <span></span><br>Date <span></span></div>
+        </div>
+        <div class="wrap">${tableHTML(false)}</div>
+      </section>
+      <section class="sheet key${keyBox.checked ? "" : " hidden"}">
+        <div class="head"><div><h2>Answer Key</h2><div class="sub">Multiplication Table 1–${n}${mixed ? " (mixed order)" : ""}</div></div></div>
+        <div class="wrap">${tableHTML(true)}</div>
+      </section>`;
+  }
+
+  document.getElementById("newBtn").addEventListener("click", generate);
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+  [sizeSel, orderSel, hintSel].forEach(s => s.addEventListener("change", generate));
+  keyBox.addEventListener("change", render);
+  dupBox.addEventListener("change", render);
+  generate();
+}
+</script>
+</body>
+</html>

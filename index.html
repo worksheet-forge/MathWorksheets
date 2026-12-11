@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Worksheets</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3f5f8; color: #111; font: 16px/1.5 "Helvetica Neue", Arial, sans-serif; }
+  header { background: #1f3a5f; color: #fff; padding: 32px max(5vw, 20px) 28px; }
+  header h1 { margin: 0 0 6px; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; }
+  header p { margin: 0; max-width: 62ch; opacity: .9; }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px max(4vw, 16px) 48px; }
+  h2 { font-size: 20px; margin: 28px 0 12px; }
+  h2:first-child { margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  a.card { display: block; background: #fff; border-radius: 10px; padding: 18px 18px 16px; text-decoration: none;
+    color: inherit; border: 1px solid #dde3ea; border-top: 4px solid var(--c); transition: transform .12s, box-shadow .12s; }
+  a.card:hover, a.card:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(31,58,95,.12); outline: none; }
+  .sample { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c); margin-bottom: 6px; white-space: nowrap; }
+  .card b { display: block; font-size: 17px; }
+  .card span { display: block; color: #4a5562; font-size: 14px; margin-top: 2px; }
+  .add { --c: #1f7a4d; } .sub { --c: #b5541c; } .mul { --c: #1f5f9e; } .div { --c: #7a3fa0; } .frac { --c: #b0306a; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 0 max(4vw, 16px) 40px; color: #4a5562; font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Math Worksheets</h1>
+    <p>Pick a worksheet, click <strong>New set</strong> for fresh problems, then <strong>Print</strong>. Each set is 5 pages plus a one-page answer key, sized for 8.5 × 11 paper.</p>
+  </header>
+
+  <main>
+    <h2>Addition &amp; subtraction</h2>
+    <div class="grid">
+      <a class="card add" href="addition.html"><div class="sample">456 + 378</div><b>3-digit addition</b><span>12 per page, stacked or across</span></a>
+      <a class="card sub" href="subtraction.html"><div class="sample">702 − 365</div><b>3-digit subtraction</b><span>12 per page, answers always positive</span></a>
+    </div>
+
+    <h2>Multiplication</h2>
+    <div class="grid">
+      <a class="card mul" href="multiplication-facts.html"><div class="sample">7 × 8</div><b>Multiplication facts</b><span>1–9 × 1–9, 30 per page</span></a>
+      <a class="card mul" href="multiplication-table.html"><div class="sample">12 × 12</div><b>Multiplication table</b><span>Fill in the grid, in order or mixed</span></a>
+      <a class="card mul" href="multiplication-2x1.html"><div class="sample">47 × 6</div><b>2-digit × 1-digit</b><span>12 per page</span></a>
+      <a class="card mul" href="multiplication-2x2.html"><div class="sample">47 × 36</div><b>2-digit × 2-digit</b><span>9 per page, room for work</span></a>
+    </div>
+
+    <h2>Division</h2>
+    <div class="grid">
+      <a class="card div" href="division-facts.html"><div class="sample">56 ÷ 8</div><b>Division facts</b><span>Single-digit answers, 12 per page</span></a>
+      <a class="card div" href="division-2-digit.html"><div class="sample">84 ÷ 7</div><b>2-digit ÷ 1-digit</b><span>No remainders, 12 per page</span></a>
+      <a class="card div" href="division-3-digit.html"><div class="sample">888 ÷ 4</div><b>3-digit ÷ 1-digit</b><span>No remainders, 9 per page</span></a>
+    </div>
+
+    <h2>Fractions</h2>
+    <div class="grid">
+      <a class="card frac" href="fractions-shaded.html"><div class="sample">3⁄4</div><b>What fraction is shaded?</b><span>Circles and bars, write the fraction</span></a>
+      <a class="card frac" href="fractions-compare.html"><div class="sample">1⁄3 ○ 1⁄4</div><b>Comparing fractions</b><span>&lt;, &gt;, or = with pictures</span></a>
+      <a class="card frac" href="fractions-add.html"><div class="sample">1⁄4 + 2⁄4</div><b>Adding fractions</b><span>Same bottom number, with pictures</span></a>
+    </div>
+  </main>
+
+  <footer>In the print dialog, turn off “Headers and footers” for clean pages.</footer>
+</body>
+</html>

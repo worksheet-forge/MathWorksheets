@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtraction Worksheet Generator</title>
+<style>
+  @page { size: letter; margin: 0.5in; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecef; font-family: "Helvetica Neue", Arial, sans-serif; color: #111; }
+
+  /* Controls (screen only) */
+  .controls { position: sticky; top: 0; z-index: 5; background: #1f3a5f; color: #fff;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 20px; }
+  .controls a.back { color: #fff; font-size: 15px; text-decoration: none; opacity: .85; margin-right: 4px; }
+  .controls a.back:hover { opacity: 1; text-decoration: underline; }
+  .controls h1 { font-size: 18px; margin: 0 16px 0 0; font-weight: 600; }
+  .controls button { font: inherit; font-size: 15px; padding: 9px 16px; border: 0; border-radius: 6px;
+    cursor: pointer; background: #fff; color: #1f3a5f; font-weight: 600; }
+  .controls button.primary { background: #ffc94d; color: #111; }
+  .controls label { font-size: 15px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .controls select { font: inherit; font-size: 15px; padding: 6px; border-radius: 6px; border: 0; }
+  .controls input[type=checkbox] { width: 18px; height: 18px; }
+
+  /* Sheet = one letter page */
+  .sheet { width: 8.5in; height: 11in; margin: 24px auto; background: #fff; padding: 0.5in;
+    box-shadow: 0 2px 12px rgba(0,0,0,.15); display: flex; flex-direction: column; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 0.2in; }
+  .head h2 { margin: 0; font-size: 22pt; }
+  .head .sub { font-size: 11pt; margin-top: 4px; color: #333; }
+  .fields { font-size: 12pt; line-height: 2; text-align: right; }
+  .fields span { display: inline-block; width: 2.2in; border-bottom: 1px solid #111; }
+
+  .grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .cell { overflow: hidden; padding: 0.1in; border-right: 1px dashed #bbb; border-bottom: 1px dashed #bbb; }
+  .cell:nth-child(3n) { border-right: 0; }
+  .cell:nth-last-child(-n+3) { border-bottom: 0; }
+  .num { font-size: 11pt; font-weight: 700; color: #555; }
+
+  /* Stacked (vertical) format */
+  .vt { display: inline-block; font-size: 24pt; margin: 0.02in 0 0 0.7in; text-align: right;
+    font-variant-numeric: tabular-nums; letter-spacing: 2px; line-height: 1.2; }
+  .vt .row { display: flex; justify-content: space-between; gap: 0.15in; }
+  .vt .bot { border-bottom: 2.5px solid #111; padding-bottom: 2px; }
+  .vt .ansrow { height: 1.3em; }
+
+  /* Horizontal format */
+  .hz { font-size: 18pt; margin: 0.15in 0 0 0.02in; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hz .ans { display: inline-block; min-width: 0.62in; border-bottom: 2px solid #111; }
+
+  /* Answer key: one page, one column per sheet */
+  .keygrid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 0.15in; align-content: start; }
+  .keycol h3 { font-size: 13pt; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1.5px solid #111; }
+  .keyrow { display: flex; justify-content: space-between; font-size: 14pt; padding: 7px 4px;
+    border-bottom: 1px solid #ddd; font-variant-numeric: tabular-nums; }
+  .keyrow b { color: #555; font-weight: 600; }
+  .keyrow span { font-weight: 700; }
+
+  @media print {
+    body { background: #fff; }
+    .controls { display: none; }
+    .sheet { margin: 0; box-shadow: none; padding: 0; width: auto; height: 10in; break-after: page; }
+    .sheet:last-child { break-after: auto; }
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="controls">
+    <a class="back" href="./">← All worksheets</a>
+    <h1>Subtraction Worksheet Generator</h1>
+    <button class="primary" id="newBtn">New set</button>
+    <button id="printBtn">Print</button>
+    <label>Format
+      <select id="fmt">
+        <option value="vt">Stacked (vertical)</option>
+        <option value="hz">Horizontal</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="keyBox" checked> Include answer key (last page)</label>
+  </div>
+
+  <div id="pages"></div>
+
+<script>
+{
+  const TITLE = "Subtraction", SYM = "−", INSTR = "Subtract. Every answer is a positive number.";
+  const SHEETS = 5, PER_SHEET = 12, TOTAL = SHEETS * PER_SHEET;
+  const UNIQUE_PER_SHEET_ONLY = false;
+  const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+
+  // Returns {a, b, ans}
+  function makeOne() {
+    const a = rnd(101, 999), b = rnd(100, a - 1);
+    return { a, b, ans: a - b };
+  }
+
+  function makeProblems() {
+    const out = [];
+    let seen = new Set();
+    while (out.length < TOTAL) {
+      const p = makeOne(), k = p.a + "," + p.b;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(p);
+      // Multiplication has only 81 facts, so repeats are only blocked within a sheet
+      if (UNIQUE_PER_SHEET_ONLY && out.length % PER_SHEET === 0) seen = new Set();
+    }
+    return out;
+  }
+
+  function cellHTML(p, num, fmt) {
+    const body = fmt === "vt"
+      ? `<div class="vt"><div class="row"><span></span><span>${p.a}</span></div>
+           <div class="row bot"><span>${SYM}</span><span>${p.b}</span></div>
+           <div class="ansrow"></div></div>`
+      : `<div class="hz">${p.a} ${SYM} ${p.b} = <span class="ans">&nbsp;</span></div>`;
+    return `<div class="cell"><div class="num">${num}.</div>${body}</div>`;
+  }
+
+  function sheetHTML(probs, start, fmt, sheetNo) {
+    return `<section class="sheet">
+      <div class="head">
+        <div><h2>${TITLE} Practice</h2><div class="sub">Sheet ${sheetNo} of ${SHEETS} · ${INSTR}</div></div>
+        <div class="fields">Name <span></span><br>Date <span></span></div>
+      </div>
+      <div class="grid">${probs.map((p, i) => cellHTML(p, start + i + 1, fmt)).join("")}</div>
+    </section>`;
+  }
+
+  function keyHTML(problems, show) {
+    let cols = "";
+    for (let s = 0; s < SHEETS; s++) {
+      const rows = problems.slice(s * PER_SHEET, (s + 1) * PER_SHEET)
+        .map((p, i) => `<div class="keyrow"><b>${s * PER_SHEET + i + 1}.</b><span>${p.ans}</span></div>`).join("");
+      cols += `<div class="keycol"><h3>Sheet ${s + 1}</h3>${rows}</div>`;
+    }
+    return `<section class="sheet${show ? "" : " hidden"}">
+      <div class="head"><div><h2>Answer Key</h2><div class="sub">${TITLE} Practice · Problems 1–${TOTAL}</div></div></div>
+      <div class="keygrid">${cols}</div>
+    </section>`;
+  }
+
+  let problems = makeProblems();
+  const fmtSel = document.getElementById("fmt");
+  const keyBox = document.getElementById("keyBox");
+  fmtSel.value = "vt";
+
+  function render() {
+    let html = "";
+    for (let s = 0; s < SHEETS; s++) {
+      html += sheetHTML(problems.slice(s * PER_SHEET, (s + 1) * PER_SHEET), s * PER_SHEET, fmtSel.value, s + 1);
+    }
+    html += keyHTML(problems, keyBox.checked);
+    document.getElementById("pages").innerHTML = html;
+  }
+
+  document.getElementById("newBtn").addEventListener("click", () => { problems = makeProblems(); render(); });
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+  fmtSel.addEventListener("change", render);
+  keyBox.addEventListener("change", render);
+  render();
+}
+</script>
+</body>
+</html>
