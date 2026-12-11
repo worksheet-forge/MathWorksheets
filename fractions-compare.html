@@ -25,44 +25,46 @@
   /* Sheet = one letter page */
   .sheet { width: 8.5in; height: 11in; margin: 24px auto; background: #fff; padding: 0.5in;
     box-shadow: 0 2px 12px rgba(0,0,0,.15); display: flex; flex-direction: column; }
-  .head { display: flex; justify-content: space-between; align-items: flex-end;
-    border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 0.2in; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.2in;
+    border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 0.15in; }
+  .head > div:first-child { flex: 1; }
   .head h2 { margin: 0; font-size: 22pt; }
   .head .sub { font-size: 11pt; margin-top: 4px; color: #333; }
-  .head > div:first-child { flex: 1; }
-  .fields { white-space: nowrap; font-size: 12pt; line-height: 2; text-align: right; }
+  .fields { font-size: 12pt; line-height: 2; text-align: right; white-space: nowrap; }
   .fields span { display: inline-block; width: 2.2in; border-bottom: 1px solid #111; }
 
-  .grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)); }
-  .cell { overflow: hidden; padding: 0.1in; border-right: 1px dashed #bbb; border-bottom: 1px dashed #bbb;
+  /* Problems */
+  .grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .cell { overflow: hidden; padding: 0.1in 0.12in; border-right: 1px dashed #bbb; border-bottom: 1px dashed #bbb;
     display: flex; flex-direction: column; }
-  .cell:nth-child(3n) { border-right: 0; }
-  .cell:nth-last-child(-n+3) { border-bottom: 0; }
+  .cell:nth-child(2n) { border-right: 0; }
+  .cell:nth-last-child(-n+2) { border-bottom: 0; }
   .num { font-size: 11pt; font-weight: 700; color: #555; }
-  .body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.12in; }
 
-  /* Fractions */
-  .frac { display: inline-flex; flex-direction: column; align-items: center; font-size: 20pt; line-height: 1.1;
-    font-variant-numeric: tabular-nums; vertical-align: middle; }
+  .cmp { display: grid; grid-template-columns: auto auto auto; align-items: center; justify-items: center;
+    gap: 6px 18px; margin: -0.05in auto 0.12in; }
+  .frac { display: inline-flex; flex-direction: column; align-items: center; font-size: 24pt; line-height: 1.1;
+    font-variant-numeric: tabular-nums; }
   .frac > span:first-child { border-bottom: 2px solid #111; padding: 0 4px; }
-  .blank { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; vertical-align: middle; }
-  .blank i { display: block; width: 0.45in; height: 0.42in; border: 1.5px solid #111; border-radius: 4px; }
-  .blank b { display: block; width: 0.6in; border-top: 2px solid #111; }
+  .circle { display: inline-block; width: 0.55in; height: 0.55in; border: 1.5px solid #111; border-radius: 50%; }
 
-  .eq { display: flex; align-items: center; gap: 10px; font-size: 20pt; }
-  .pics { display: flex; align-items: center; gap: 10px; font-size: 16pt; }
-  .circle { display: inline-block; width: 0.5in; height: 0.5in; border: 1.5px solid #111; border-radius: 50%; }
-  .srow { display: flex; align-items: center; gap: 0.22in; }
-  .cmp { display: grid; grid-template-columns: auto auto auto; align-items: center; justify-items: center; gap: 8px 6px; }
+  .steps { list-style: none; margin: 0; padding: 0; font-size: 13pt; display: grid; gap: 7px; }
+  .steps li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .steps .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+    background: #1f3a5f; color: #fff; font-size: 11pt; font-weight: 700; flex: none; }
+  .steps .lbl { width: 1.62in; }
+  .steps .lbl i { font-style: normal; font-size: 10.5pt; color: #555; }
+  .steps .opt { padding: 1px 8px; }
 
-  /* Answer key: one page, one column per sheet */
+  /* Answer key */
   .keygrid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 0.15in; align-content: start; }
   .keycol h3 { font-size: 13pt; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1.5px solid #111; }
-  .keyrow { display: flex; justify-content: space-between; align-items: center; font-size: 14pt; padding: 3px 4px;
-    border-bottom: 1px solid #ddd; min-height: 0.62in; }
-  .keyrow b { color: #555; font-weight: 600; }
-  .keyrow .frac { font-size: 13pt; font-weight: 700; }
-  .keyrow .sym { font-size: 20pt; font-weight: 700; }
+  .keyrow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 8px 2px;
+    border-bottom: 1px solid #ddd; }
+  .keyrow b { color: #555; font-weight: 600; font-size: 13pt; }
+  .keyrow .q { font-size: 10pt; color: #333; }
+  .keyrow .sym { font-size: 20pt; font-weight: 700; color: #c0392b; }
+  .keyrow small { grid-column: 1 / -1; font-size: 9pt; color: #555; }
 
   @media print {
     body { background: #fff; }
@@ -79,11 +81,11 @@
     <h1>Comparing Fractions</h1>
     <button class="primary" id="newBtn">New set</button>
     <button id="printBtn">Print</button>
-    <label class="hidden">Type
-      <select id="mode">
-        <option value="shade">What fraction is shaded?</option>
-        <option value="compare">Compare fractions (&lt; &gt; =)</option>
-        <option value="add">Add fractions (same bottom number)</option>
+    <label>Problems
+      <select id="kind">
+        <option value="bottom">Same bottom number only</option>
+        <option value="top">Same top number only</option>
+        <option value="mixed" selected>Mixed</option>
       </select>
     </label>
     <label>Parts
@@ -99,130 +101,101 @@
 
 <script>
 {
-  const SHEETS = 5, PER_SHEET = 12, TOTAL = SHEETS * PER_SHEET;
-  const MODES = {
-    shade:   { title: "Fractions: What Is Shaded?", instr: "Write the fraction of each shape that is shaded." },
-    compare: { title: "Comparing Fractions", instr: "Write <, >, or = in each circle. Use the pictures to help." },
-    add:     { title: "Adding Fractions", instr: "Add. Use the pictures to help." }
-  };
+  const SHEETS = 5, PER_SHEET = 6, TOTAL = SHEETS * PER_SHEET;
+  const FILL = "#9cc3e6";
   const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const FILL = "#9cc3e6";
 
-  // ---- Pictures ----
-  function bar(n, k, w = 1.9, h = 0.4) {
+  function bar(n, k, w, h) {
     const W = 300, H = Math.round(300 * h / w), pw = W / n;
     let s = "";
     for (let i = 0; i < n; i++)
       s += `<rect x="${i * pw}" y="0" width="${pw}" height="${H}" fill="${i < k ? FILL : "#fff"}" stroke="#111" stroke-width="3"/>`;
     return `<svg viewBox="-2 -2 ${W + 4} ${H + 4}" style="width:${w}in;height:${h}in">${s}</svg>`;
   }
-  function pie(n, k, d = 1.15) {
-    const r = 100, cx = 102, cy = 102;
-    let s = "";
-    for (let i = 0; i < n; i++) {
-      const a0 = -Math.PI / 2 + 2 * Math.PI * i / n, a1 = -Math.PI / 2 + 2 * Math.PI * (i + 1) / n;
-      const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
-      const large = (a1 - a0) > Math.PI ? 1 : 0;
-      s += `<path d="M${cx},${cy} L${x0},${y0} A${r},${r} 0 ${large} 1 ${x1},${y1} Z" fill="${i < k ? FILL : "#fff"}" stroke="#111" stroke-width="3"/>`;
-    }
-    return `<svg viewBox="0 0 204 204" style="width:${d}in;height:${d}in">${s}</svg>`;
-  }
   const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
-  const blank = `<span class="blank"><i></i><b></b><i></i></span>`;
 
-  // ---- Problem makers: return {key, html, ans} ----
-  function makeShade(dens) {
-    const n = pick(dens), k = rnd(1, n - 1), shape = pick(["bar", "pie"]);
-    return { key: `${shape}${k}/${n}`, ans: frac(k, n),
-      html: `<div class="srow">${shape === "bar" ? bar(n, k, 1.45, 0.42) : pie(n, k)}${blank}</div>` };
-  }
-  function makeCompare(dens) {
+  function makeOne(kind, dens) {
+    const type = kind === "mixed" ? pick(["bottom", "top"]) : kind;
     let a, b, n1, n2;
-    if (Math.random() < 0.5) {                     // same bottom number
-      n1 = n2 = pick(dens.filter(d => d > 2));
-      a = rnd(1, n1 - 1); do { b = rnd(1, n1 - 1); } while (b === a && Math.random() < 0.85);
-    } else {                                       // same top number, different bottoms
-      n1 = pick(dens); do { n2 = pick(dens); } while (n2 === n1);
+    if (type === "bottom") {
+      const big = dens.filter(d => d > 2);
+      n1 = n2 = pick(big.length ? big : dens);
+      a = rnd(1, n1 - 1);
+      do { b = rnd(1, n1 - 1); } while (b === a && Math.random() < 0.85);   // an occasional "=" is fine
+    } else {
+      n1 = pick(dens);
+      do { n2 = pick(dens); } while (n2 === n1);
       a = b = rnd(1, Math.min(n1, n2) - 1);
     }
-    const v1 = a / n1, v2 = b / n2, sym = v1 > v2 ? "&gt;" : v1 < v2 ? "&lt;" : "=";
-    return { key: `${a}/${n1}?${b}/${n2}`, ans: `<span class="sym">${sym}</span>`,
-      html: `<div class="cmp">${frac(a, n1)}<span class="circle"></span>${frac(b, n2)}
-             ${bar(n1, a, 0.78, 0.3)}<span></span>${bar(n2, b, 0.78, 0.3)}</div>` };
+    const v1 = a / n1, v2 = b / n2;
+    return { a, b, n1, n2, type, sym: v1 > v2 ? "&gt;" : v1 < v2 ? "&lt;" : "=" };
   }
-  function makeAdd(dens) {
-    const n = pick(dens.filter(d => d > 2)), a = rnd(1, n - 1), b = rnd(1, n - a);
-    return { key: `${a}+${b}/${n}`, ans: frac(a + b, n),
-      html: `<div class="eq">${frac(a, n)}<span>+</span>${frac(b, n)}<span>=</span>${blank}</div>
-             <div class="pics">${bar(n, a, 0.95, 0.28)}<span>+</span>${bar(n, b, 0.95, 0.28)}</div>` };
-  }
-  const MAKERS = { shade: makeShade, compare: makeCompare, add: makeAdd };
 
-  function makeProblems(mode, dens) {
+  function makeProblems() {
+    const kind = document.getElementById("kind").value;
+    const dens = document.getElementById("dens").value.split(",").map(Number);
     const out = [];
     let seen = new Set(), tries = 0;
     while (out.length < TOTAL) {
-      const p = MAKERS[mode](dens);
-      // avoid repeats within a sheet (small fraction pool means repeats across sheets are fine)
-      if (seen.has(p.key) && tries++ < 500) continue;
-      seen.add(p.key); tries = 0;
-      out.push(p);
+      const p = makeOne(kind, dens), k = `${p.a}/${p.n1}|${p.b}/${p.n2}`;
+      if (seen.has(k) && tries++ < 300) continue;
+      seen.add(k); tries = 0; out.push(p);
       if (out.length % PER_SHEET === 0) seen = new Set();
     }
     return out;
   }
 
-  // ---- Pages ----
-  function sheetHTML(probs, start, mode, sheetNo) {
-    const m = MODES[mode];
+  function cellHTML(p, num) {
+    return `<div class="cell"><div class="num">${num}.</div>
+      <div class="cmp">${frac(p.a, p.n1)}<span class="circle"></span>${frac(p.b, p.n2)}
+        ${bar(p.n1, p.a, 1.25, 0.34)}<span></span>${bar(p.n2, p.b, 1.25, 0.34)}</div>
+      <ol class="steps">
+        <li><span class="n">1</span><span class="lbl">Top <i>(numerator)</i>:</span><span class="opt">same</span><span class="opt">different</span></li>
+        <li><span class="n">2</span><span class="lbl">Bottom <i>(denominator)</i>:</span><span class="opt">same</span><span class="opt">different</span></li>
+        <li><span class="n">3</span>Write &lt;, &gt;, or = in the circle.</li>
+      </ol></div>`;
+  }
+
+  function sheetHTML(probs, start, sheetNo) {
     return `<section class="sheet">
       <div class="head">
-        <div><h2>${m.title}</h2><div class="sub">Sheet ${sheetNo} of ${SHEETS} · ${m.instr}</div></div>
+        <div><h2>Comparing Fractions</h2><div class="sub">Sheet ${sheetNo} of ${SHEETS} · For each problem, circle <i>same</i> or <i>different</i>, then fill in the circle.</div></div>
         <div class="fields">Name <span></span><br>Date <span></span></div>
       </div>
-      <div class="grid">${probs.map((p, i) =>
-        `<div class="cell"><div class="num">${start + i + 1}.</div><div class="body">${p.html}</div></div>`).join("")}</div>
+      <div class="grid">${probs.map((p, i) => cellHTML(p, start + i + 1)).join("")}</div>
     </section>`;
   }
 
-  function keyHTML(problems, mode, show) {
+  function keyHTML(problems, show) {
     let cols = "";
     for (let s = 0; s < SHEETS; s++) {
-      const rows = problems.slice(s * PER_SHEET, (s + 1) * PER_SHEET)
-        .map((p, i) => `<div class="keyrow"><b>${s * PER_SHEET + i + 1}.</b>${p.ans}</div>`).join("");
+      const rows = problems.slice(s * PER_SHEET, (s + 1) * PER_SHEET).map((p, i) =>
+        `<div class="keyrow"><b>${s * PER_SHEET + i + 1}.</b>
+           <span class="q">${p.a}/${p.n1} ○ ${p.b}/${p.n2}</span><span class="sym">${p.sym}</span>
+           <small>${p.a === p.b && p.n1 === p.n2 ? "Same top and bottom" : p.a === p.b ? "Same top" : "Same bottom"}</small></div>`).join("");
       cols += `<div class="keycol"><h3>Sheet ${s + 1}</h3>${rows}</div>`;
     }
     return `<section class="sheet${show ? "" : " hidden"}">
-      <div class="head"><div><h2>Answer Key</h2><div class="sub">${MODES[mode].title} · Problems 1–${TOTAL}</div></div></div>
+      <div class="head"><div><h2>Answer Key</h2><div class="sub">Comparing Fractions · Problems 1–${TOTAL}</div></div></div>
       <div class="keygrid">${cols}</div>
     </section>`;
   }
 
-  const modeSel = document.getElementById("mode");
-  const densSel = document.getElementById("dens");
   const keyBox = document.getElementById("keyBox");
   let problems;
-
-  function regenerate() {
-    problems = makeProblems(modeSel.value, densSel.value.split(",").map(Number));
-    render();
-  }
   function render() {
     let html = "";
-    for (let s = 0; s < SHEETS; s++)
-      html += sheetHTML(problems.slice(s * PER_SHEET, (s + 1) * PER_SHEET), s * PER_SHEET, modeSel.value, s + 1);
-    html += keyHTML(problems, modeSel.value, keyBox.checked);
-    document.getElementById("pages").innerHTML = html;
+    for (let s = 0; s < SHEETS; s++) html += sheetHTML(problems.slice(s * PER_SHEET, (s + 1) * PER_SHEET), s * PER_SHEET, s + 1);
+    document.getElementById("pages").innerHTML = html + keyHTML(problems, keyBox.checked);
   }
+  function regenerate() { problems = makeProblems(); render(); }
 
   document.getElementById("newBtn").addEventListener("click", regenerate);
   document.getElementById("printBtn").addEventListener("click", () => window.print());
-  modeSel.addEventListener("change", regenerate);
-  densSel.addEventListener("change", regenerate);
+  document.getElementById("kind").addEventListener("change", regenerate);
+  document.getElementById("dens").addEventListener("change", regenerate);
   keyBox.addEventListener("change", render);
-
-  modeSel.value = "compare";
   regenerate();
 }
 </script>
