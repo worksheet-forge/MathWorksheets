@@ -8,7 +8,8 @@
 <style>
   :root { --navy: #1f3a5f; --gold: #ffc94d; --bg: #f3f5f8; --ink: #111; --good: #1f8a4c; --bad: #c0392b; --line: #dde3ea; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; }
+  html { height: 100%; }
+  body { margin: 0; min-height: 100%; }
   body { background: var(--bg); color: var(--ink); font: 18px/1.4 "Helvetica Neue", Arial, sans-serif;
     display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -21,7 +22,7 @@
   header h1, header .stat { white-space: nowrap; }
   @media (max-width: 520px) { header { gap: 10px; padding: 10px 14px; } header h1 { font-size: 16px; } header a, header .stat { font-size: 13px; } }
 
-  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 20px; }
   .screen { width: 100%; max-width: 760px; }
   .hidden { display: none !important; }
 
@@ -84,6 +85,31 @@
   .best.new { color: var(--good); font-weight: 800; }
   .missed { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
   .missed li { background: #fdecea; color: #7a1f15; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .report { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .report h3 { margin: 0 0 4px; font-size: 19px; }
+  .report .sum { margin: 0 0 12px; color: #4a5562; font-size: 15px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 190px; border-bottom: 2px solid #c9d2dc; }
+  .chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; }
+  .chart .n { text-align: center; font-size: 13px; font-weight: 700; color: #4a5562; font-variant-numeric: tabular-nums; min-height: 18px; }
+  .chart .seg { border-radius: 4px 4px 0 0; }
+  .chart .seg + .seg { border-radius: 0; }
+  .seg.r, .key i.r { background: var(--good); }
+  .seg.w, .key i.w { background: var(--bad); }
+  .seg.t, .key i.t { background: #e0b43c; }
+  .xl { display: flex; gap: 6px; margin-top: 4px; }
+  .xl span { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: #4a5562; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .xcap { text-align: center; font-size: 13px; color: #4a5562; margin-top: 2px; }
+  .key { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 14px; color: #4a5562; }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  table.log { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .log th { text-align: left; font-size: 13px; color: #4a5562; font-weight: 600; padding: 6px 8px; border-bottom: 2px solid #c9d2dc; }
+  .log td { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .log td.num, .log th.num { text-align: right; }
+  .log tr.r td:last-child { color: var(--good); font-weight: 700; }
+  .log tr.w { background: #fdf1ef; } .log tr.w td:last-child { color: var(--bad); font-weight: 700; }
+  .log tr.t { background: #fff8e3; } .log tr.t td:last-child { color: #6b5a1a; font-weight: 700; }
+  .log s { color: var(--bad); }
+  @media (max-width: 520px) { table.log { font-size: 14px; } .log td, .log th { padding: 6px 4px; } .xl { gap: 3px; } .chart { gap: 3px; } .xl span { font-size: 9px; white-space: normal; line-height: 1.15; } }
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
   .row .go { flex: 1; min-width: 200px; }
   .go.alt { background: var(--navy); color: #fff; }
@@ -176,6 +202,7 @@
           <button class="go alt" id="againBtn">New round</button>
         </div>
         <button class="chip small" id="setupBtn" style="margin-top:14px">Change settings</button>
+        <div class="report" id="report"></div>
       </div>
     </section>
   </main>
@@ -268,6 +295,7 @@
   // ---------- Round state ----------
   let round = [], idx = 0, timed = false, locked = false;
   let nRight = 0, nWrong = 0, nLate = 0, points = 0, missed = [];
+  let log = [], qStart = 0;
   let token = 0;                 // bumps every question/round so old timers can't fire late
   let tStart = 0, rafId = 0, advanceId = 0;
 
@@ -280,7 +308,7 @@
   function startRound(facts, isTimed) {
     stopTimer(); clearTimeout(advanceId); token++;
     round = facts; idx = 0; timed = isTimed;
-    nRight = nWrong = nLate = points = 0; missed = [];
+    nRight = nWrong = nLate = points = 0; missed = []; log = [];
     $("timer").classList.toggle("hidden", !timed);
     show("quiz");
     if (timed) countdown(token); else ask();
@@ -315,6 +343,7 @@
     $("feedback").className = "feedback"; $("feedback").innerHTML = "";
     $("bar").style.width = (idx / round.length * 100) + "%";
     updateStat();
+    qStart = performance.now();
     if (timed) startTimer(token);
   }
 
@@ -354,6 +383,7 @@
     locked = true; stopTimer();
     const f = round[idx];
     nLate++; points += PTS_TIMEOUT; missed.push(f);
+    log.push({ f, given: null, res: "t", ms: state.secs * 1000 });
     reveal(null);
     $("feedback").className = "feedback late";
     $("feedback").innerHTML = `<span class="pts">0</span><span>Time's up! ${helpText(f)}</span>`;
@@ -364,6 +394,8 @@
     if (locked || !btn) return;
     locked = true; stopTimer();
     const f = round[idx], right = answerOf(f), isRight = +btn.dataset.v === right;
+    const ms = timed ? Math.min(performance.now() - qStart, state.secs * 1000) : performance.now() - qStart;
+    log.push({ f, given: +btn.dataset.v, res: isRight ? "r" : "w", ms });
     reveal(btn);
     if (isRight) {
       nRight++; points += timed ? PTS_RIGHT : 0;
@@ -426,7 +458,51 @@
     $("redoBtn").textContent = timed ? "Practice missed (no timer)" : "Practice the missed ones";
     $("againBtn").textContent = timed ? "Play again" : "New round";
     $("resMissed").innerHTML = uniq.map(f => `<li>${factText(f)}</li>`).join("");
+    $("report").innerHTML = reportHTML();
     show("results");
+  }
+
+  // ---------- End-of-round report ----------
+  const sec = ms => (ms / 1000).toFixed(1);
+  function reportHTML() {
+    if (!log.length) return "";
+    const answered = log.filter(e => e.res !== "t");
+    // Bins: half seconds for 3 and 5 second games, whole seconds otherwise; practice caps at a "10+" bin.
+    const width = timed && state.secs <= 5 ? 0.5 : 1;
+    const nBins = timed ? Math.round(state.secs / width)
+                        : Math.min(10, Math.max(3, Math.ceil(Math.max(...answered.map(e => e.ms), 1) / 1000)));
+    const bins = Array.from({ length: nBins }, () => ({ r: 0, w: 0, t: 0 }));
+    for (const e of answered) bins[Math.min(nBins - 1, Math.floor(e.ms / 1000 / width))][e.res]++;
+    const late = log.length - answered.length;
+    const cols = bins.map((b, i) => {
+      const lo = +(i * width).toFixed(1), hi = +((i + 1) * width).toFixed(1);
+      return { ...b, label: !timed && i === nBins - 1 && nBins === 10 ? `${lo}+` : `${lo}–${hi}` };
+    });
+    if (timed) cols.push({ r: 0, w: 0, t: late, label: "Out of time" });
+    const maxN = Math.max(1, ...cols.map(c => c.r + c.w + c.t)), H = 160;
+    const seg = (n, cls) => n ? `<div class="seg ${cls}" style="height:${n / maxN * H}px" title="${n}"></div>` : "";
+    const chart = `<div class="chart">${cols.map(c => {
+        const n = c.r + c.w + c.t;
+        return `<div class="col"><div class="n">${n || ""}</div>${seg(c.w, "w")}${seg(c.t, "t")}${seg(c.r, "r")}</div>`;
+      }).join("")}</div>
+      <div class="xl">${cols.map(c => `<span>${c.label}</span>`).join("")}</div>
+      <div class="xcap">Seconds to answer</div>
+      <div class="key"><span><i class="r"></i>Right</span><span><i class="w"></i>Wrong</span>${timed ? '<span><i class="t"></i>Out of time</span>' : ""}</div>`;
+
+    const rights = log.filter(e => e.res === "r");
+    const avg = a => a.length ? sec(a.reduce((t, e) => t + e.ms, 0) / a.length) + " s" : "–";
+    const fastest = rights.length ? sec(Math.min(...rights.map(e => e.ms))) + " s" : "–";
+    const summary = `Average time: ${avg(answered)} · on right answers: ${avg(rights)} · fastest right answer: ${fastest}`;
+
+    const resCell = e => timed ? { r: "✓ +1", w: "✗ −2", t: "⏱ 0" }[e.res] : { r: "✓ Right", w: "✗ Wrong" }[e.res];
+    const ansCell = e => e.res === "r" ? `${answerOf(e.f)}`
+      : `${e.given === null ? "—" : `<s>${e.given}</s>`} → ${answerOf(e.f)}`;
+    const rows = log.map((e, i) => `<tr class="${e.res}"><td class="num">${i + 1}</td><td>${problemText(e.f)}</td>
+        <td>${ansCell(e)}</td><td class="num">${e.res === "t" ? "—" : sec(e.ms) + " s"}</td><td>${resCell(e)}</td></tr>`).join("");
+    const table = `<table class="log"><thead><tr><th class="num">#</th><th>Problem</th><th>Answer</th><th class="num">Time</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+    return `<h3>Time per answer</h3><p class="sum">${summary}</p>${chart}
+      <h3 style="margin-top:24px">Every problem</h3>${table}`;
   }
 
   function show(id) {

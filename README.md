@@ -21,5 +21,6 @@ Play it here: https://worksheet-forge.github.io/MathWorksheets/facts-quiz.html
 
 - **Practice:** 10, 20 or 30 questions with no timer. A wrong answer shows the fact before moving on.
 - **Timed game:** 20 questions with a 3, 5 or 8 second timer. Right answers are worth +1, wrong answers −2, and running out of time 0. The best score for each setting is saved on the device.
+- **After each round:** a chart of how long each answer took (right, wrong and out of time) and a problem-by-problem table with the answer, time and result.
 
 Settings and best scores stay in each device's browser. Nothing is collected.
