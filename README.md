@@ -15,6 +15,8 @@ Open a worksheet, click **New set**, then **Print**. Each set is 5 letter-size p
 
 ## Math facts quiz
 
+Play it here: https://worksheet-forge.github.io/MathWorksheets/facts-quiz.html
+
 `facts-quiz.html` shows a multiplication or division fact with 4 answer choices. The wrong choices are common mistakes, such as the next fact in the table or the numbers added instead of multiplied.
 
 - **Practice:** 10, 20 or 30 questions with no timer. A wrong answer shows the fact before moving on.
