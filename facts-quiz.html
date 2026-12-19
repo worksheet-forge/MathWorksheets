@@ -421,6 +421,12 @@
       tone(sfxBus, { type: "square", f: go ? mtof(88) : mtof(76), t, dur: go ? 0.45 : 0.16, vol: 0.25, cutoff: 4000 });
       if (go) tone(sfxBus, { type: "sawtooth", f: mtof(76), t, dur: 0.45, vol: 0.12, cutoff: 3000 });
     })();
+    // Menu picks: a quick rising blip for "on", a falling one for "off", a single blip for other buttons
+    const select = kind => sfx(t => {
+      if (kind === "off") { tone(sfxBus, { type: "square", f: mtof(79), f2: mtof(72), t, dur: 0.08, vol: 0.14, cutoff: 3500 }); return; }
+      tone(sfxBus, { type: "square", f: mtof(kind === "on" ? 79 : 84), t, dur: 0.05, vol: 0.14, cutoff: 4000 });
+      if (kind === "on") tone(sfxBus, { type: "square", f: mtof(86), t: t + 0.045, dur: 0.07, vol: 0.14, cutoff: 4000 });
+    })();
     const fanfare = sfx(t => {                                   // end-of-game "ta-da"
       [72, 76, 79, 84].forEach((m, i) => tone(sfxBus, { type: "square", f: mtof(m), t: t + i * 0.11, dur: i === 3 ? 0.6 : 0.14, vol: 0.18, cutoff: 4500 }));
       tone(sfxBus, { type: "sawtooth", f: mtof(60), t: t + 0.33, dur: 0.6, vol: 0.12, cutoff: 1800 });
@@ -467,7 +473,7 @@
     function setMusic(on) { prefs.music = on; savePrefs(); if (ctx) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.05); }
     function setSfx(on) { prefs.sfx = on; savePrefs(); if (ctx) sfxBus.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.02); }
 
-    return { init, wake, markStale, correct, wrong, timeout, beep, fanfare, startMusic, stopMusic, setMusic, setSfx, prefs };
+    return { init, wake, markStale, select, correct, wrong, timeout, beep, fanfare, startMusic, stopMusic, setMusic, setSfx, prefs };
   })();
 
   // Sound toggles in the header
@@ -483,7 +489,17 @@
     if (Sound.prefs.music) Sound.startMusic();
     paintToggles();
   });
-  $("sfxBtn").addEventListener("click", () => { Sound.init(); Sound.setSfx(!Sound.prefs.sfx); paintToggles(); });
+  $("sfxBtn").addEventListener("click", () => { Sound.init(); Sound.setSfx(!Sound.prefs.sfx); paintToggles(); if (Sound.prefs.sfx) Sound.select("on"); });
+  // Menu: a click sound for every pick, and the music starts with the first tap (browsers need a tap before any sound)
+  $("setup").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    Sound.init();
+    if (Sound.prefs.music) Sound.startMusic();
+    const pressed = b.getAttribute("aria-pressed");
+    Sound.select(pressed === "true" ? "on" : pressed === "false" ? "off" : "tap");
+  });
+  // Change settings / Play again on the results page get the plain click too
+  for (const id of ["setupBtn", "againBtn", "redoBtn"]) $(id).addEventListener("pointerdown", () => { Sound.init(); Sound.select("tap"); });
   // Pause the music when the app is in the background
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { Sound.stopMusic(); Sound.markStale(); return; }
