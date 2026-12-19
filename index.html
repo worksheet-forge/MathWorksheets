@@ -84,7 +84,8 @@
   const tiers = [[1500, "Diamond"], [1350, "Platinum"], [1200, "Gold"], [1050, "Silver"], [900, "Bronze"], [-Infinity, "Starter"]];
   for (const [op, name] of [["mul", "× Multiplication rating"], ["div", "÷ Division rating"]]) {
     const el = document.getElementById("rate-" + op), p = all[op];
-    if (!p) { el.innerHTML = `<div class="lbl">${name}</div><div class="none">Play the quiz to get a rating.</div>`; continue; }
+    const runs = p ? (p.runs ?? Math.min(5, Math.floor((p.n || 0) / 20))) : 0;
+    if (runs < 5) { const left = 5 - runs; el.innerHTML = `<div class="lbl">${name}</div><div class="none">Rating in ${left} more run${left === 1 ? "" : "s"} of the quiz.</div>`; continue; }
     const r = Math.round(p.r), tier = tiers.find(t => r >= t[0])[1];
     const d = p.last || 0, ch = d ? `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" + d : "−" + -d}</small>` : "";
     el.innerHTML = `<div class="lbl">${name}</div><div class="val">${r}${ch}<span class="tier">${tier}</span></div>`;

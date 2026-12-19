@@ -138,6 +138,13 @@
   .rate .none { font-size: 15px; color: var(--mute); margin-top: 6px; }
   .rate svg { display: block; width: 100%; height: 34px; margin-top: 4px; }
   .rate .meta { font-size: 12px; color: var(--mute); }
+  .rate .left { font-size: 20px; font-weight: 800; color: #fff; margin-top: 6px; }
+  .rate .dots { display: flex; gap: 6px; margin: 8px 0 6px; }
+  .rate .dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--cyan); }
+  .rate .dots i.on { background: var(--cyan); box-shadow: 0 0 8px rgba(41,230,255,.6); }
+  .resetrow { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+  .tog.danger[data-armed="true"] { color: var(--bad); border-color: var(--bad); box-shadow: 0 0 10px rgba(255,77,109,.4); }
+  .resrate .unlock { color: var(--gold); border-color: var(--gold); }
   @media (max-width: 520px) { .ratings { grid-template-columns: 1fr; } }
   .resrate { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
   .resrate span { padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -221,6 +228,7 @@
         <h2>Pick your practice</h2>
         <p class="lead">Each question has 4 choices. Only one is right!</p>
         <div class="ratings" id="ratings"></div>
+        <div class="resetrow"><button class="tog danger" id="resetRatings">Reset ratings</button></div>
 
         <div class="group"><b>Mode</b>
           <div class="chips" id="modeChips">
@@ -603,7 +611,9 @@
     return facts;
   }
 
-  function startRound(facts, isTimed) {
+  let fullRun = true;
+  function startRound(facts, isTimed, isFullRun = true) {
+    fullRun = isFullRun;
     stopTimer(); clearTimeout(advanceId); token++;
     Sound.init(); if (Sound.prefs.music) Sound.startMusic();
     round = facts; idx = 0; timed = isTimed;
@@ -753,6 +763,10 @@
     if (e.res === "t") return 0.1;
     return 0.6 + 0.4 * Math.min(1, Math.max(0, (5 - e.ms / 1000) / 4.5));
   }
+  // A rating appears after RUNS_TO_RATE full runs that include that operation. Until then it is worked out but hidden.
+  const RUNS_TO_RATE = 5;
+  const runsOf = p => p.runs ?? Math.min(RUNS_TO_RATE, Math.floor((p.n || 0) / 20));   // older saves: 20 questions = 1 run
+  const isRated = p => runsOf(p) >= RUNS_TO_RATE;
   function updateRatings() {
     const all = loadRatings(), changes = {};
     for (const e of log) {
@@ -764,6 +778,9 @@
     }
     for (const op in changes) {
       const p = all[op];
+      changes[op].wasRated = isRated(p);
+      p.runs = runsOf(p) + (fullRun ? 1 : 0);
+      changes[op].rated = isRated(p); changes[op].runs = p.runs;
       p.hist = (p.hist || []).concat(Math.round(p.r)).slice(-30);
       p.last = Math.round(p.r) - Math.round(changes[op].before);
       changes[op].after = p.r; changes[op].delta = p.last;
@@ -782,7 +799,14 @@
     const all = loadRatings();
     $("ratings").innerHTML = [["mul", "× Multiplication"], ["div", "÷ Division"]].map(([op, name]) => {
       const p = all[op];
-      if (!p) return `<div class="rate"><div class="top"><span class="op">${name}</span></div><div class="none">No rating yet. Play a round to get one!</div></div>`;
+      const runs = p ? runsOf(p) : 0;
+      if (!p || runs < RUNS_TO_RATE) {
+        const left = RUNS_TO_RATE - runs;
+        return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier">Unrated</span></div>
+          <div class="left">Rating in ${left} more run${left === 1 ? "" : "s"}</div>
+          <div class="dots">${Array.from({ length: RUNS_TO_RATE }, (_, i) => `<i class="${i < runs ? "on" : ""}"></i>`).join("")}</div>
+          <div class="meta">A run is one full round with ${op === "mul" ? "×" : "÷"} facts in it.</div></div>`;
+      }
       const r = Math.round(p.r), t = tierOf(r);
       return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier" style="--tc:${t[2]}">${t[1]}</span></div>
         <div class="num">${r}${p.last ? `<small class="${p.last > 0 ? "up" : "down"}">${sign(p.last)}</small>` : ""}</div>
@@ -790,6 +814,21 @@
     }).join("");
   }
   paintRatings();
+  let resetTimer = 0;
+  $("resetRatings").addEventListener("click", () => {
+    const b = $("resetRatings");
+    if (b.dataset.armed !== "true") {
+      b.dataset.armed = "true"; b.textContent = "Tap again to reset both ratings";
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { b.dataset.armed = "false"; b.textContent = "Reset ratings"; }, 4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    try { localStorage.removeItem(RATING_KEY); } catch (e) {}
+    b.dataset.armed = "false"; b.textContent = "Ratings reset";
+    setTimeout(() => { b.textContent = "Reset ratings"; }, 2000);
+    paintRatings();
+  });
 
   // ---------- Suggested next level ----------
   // Starting-point rules (easy to tune):
@@ -883,8 +922,13 @@
     paintSuggestion();
     const changes = updateRatings();
     $("resRate").innerHTML = Object.entries(changes).map(([op, c]) => {
-      const r = Math.round(c.after), t = tierOf(r);
-      return `<span>${op === "mul" ? "× rating" : "÷ rating"} ${r} <b class="${c.delta > 0 ? "up" : c.delta < 0 ? "down" : ""}">(${sign(c.delta)})</b> · ${t[1]}</span>`;
+      const r = Math.round(c.after), t = tierOf(r), label = op === "mul" ? "× rating" : "÷ rating";
+      if (!c.rated) {
+        const left = RUNS_TO_RATE - c.runs;
+        return `<span>${label}: ${left} more run${left === 1 ? "" : "s"} to get a rating</span>`;
+      }
+      if (!c.wasRated) return `<span class="unlock">${label} unlocked: ${r} · ${t[1]}!</span>`;
+      return `<span>${label} ${r} <b class="${c.delta > 0 ? "up" : c.delta < 0 ? "down" : ""}">(${sign(c.delta)})</b> · ${t[1]}</span>`;
     }).join("");
     $("resMissedWrap").classList.toggle("hidden", uniq.length === 0);
     $("redoBtn").classList.toggle("hidden", uniq.length === 0);
@@ -952,7 +996,7 @@
   $("setupBtn").addEventListener("click", () => { token++; show("setup"); });
   $("redoBtn").addEventListener("click", () => {
     const uniq = [...new Map(missed.map(f => [factText(f), f])).values()];
-    startRound(shuffle(uniq.concat(uniq)), false);          // each missed fact twice, no timer
+    startRound(shuffle(uniq.concat(uniq)), false, false);   // each missed fact twice, no timer; not a full run
   });
   // Answer as soon as the finger touches the button, so a tiny slide can't turn the tap into a drag.
   // The click listener stays for keyboards and screen readers; a second event for the same tap is ignored.
