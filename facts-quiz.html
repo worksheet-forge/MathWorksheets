@@ -36,13 +36,20 @@
     background: #fff; font: inherit; font-weight: 700; cursor: pointer; color: var(--navy); }
   .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
   .chip.small { font-weight: 600; font-size: 15px; }
+  .rules { margin: 10px 0 0; padding: 10px 14px; background: #fff7e0; border-radius: 10px; font-size: 15px; color: #4a3b10; }
+  .rules b { font-variant-numeric: tabular-nums; }
   .go { margin-top: 20px; width: 100%; min-height: 60px; font: inherit; font-size: 22px; font-weight: 800; border: 0; border-radius: 14px;
     background: var(--gold); color: #111; cursor: pointer; }
   .go:disabled { opacity: .5; }
 
   /* Quiz */
-  .progress { height: 10px; background: #dfe6ee; border-radius: 6px; overflow: hidden; margin-bottom: 18px; }
+  .progress { height: 10px; background: #dfe6ee; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
   .progress i { display: block; height: 100%; width: 0; background: var(--navy); transition: width .25s; }
+  .timer { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .timer .track { flex: 1; height: 18px; background: #dfe6ee; border-radius: 10px; overflow: hidden; }
+  .timer .track i { display: block; height: 100%; width: 100%; background: var(--good); border-radius: 10px; }
+  .timer .track i.low { background: var(--bad); }
+  .timer .secs { width: 2.2em; text-align: right; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--navy); }
   .problem { text-align: center; font-size: clamp(56px, 12vw, 104px); font-weight: 800; color: var(--navy);
     font-variant-numeric: tabular-nums; letter-spacing: 2px; margin: 4px 0 18px; white-space: nowrap; }
   .problem .q { color: #9aa7b6; }
@@ -59,11 +66,22 @@
   .feedback.good { color: var(--good); font-weight: 800; }
   .feedback.bad { color: var(--bad); }
   .feedback.bad b { color: var(--ink); }
+  .feedback.late { color: #6b5a1a; }
+  .feedback.late b { color: var(--ink); }
+  .pts { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .next { min-height: 56px; padding: 0 28px; font: inherit; font-size: 20px; font-weight: 800; border: 0; border-radius: 12px;
     background: var(--navy); color: #fff; cursor: pointer; }
+  .countdown { text-align: center; font-size: clamp(90px, 20vw, 160px); font-weight: 800; color: var(--navy); }
 
   /* Results */
   .big { font-size: 64px; font-weight: 800; color: var(--navy); margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .breakdown { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 14px; }
+  .breakdown span { padding: 8px 12px; border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .breakdown .r { background: #e3f4ea; color: #145c33; }
+  .breakdown .w { background: #fdecea; color: #7a1f15; }
+  .breakdown .t { background: #fff3d1; color: #6b5a1a; }
+  .best { color: #4a5562; margin: 0 0 12px; }
+  .best.new { color: var(--good); font-weight: 800; }
   .missed { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
   .missed li { background: #fdecea; color: #7a1f15; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -85,6 +103,13 @@
         <h2>Pick your practice</h2>
         <p class="lead">Each question has 4 choices. Only one is right!</p>
 
+        <div class="group"><b>Mode</b>
+          <div class="chips" id="modeChips">
+            <button class="chip" data-v="practice" aria-pressed="true">Practice</button>
+            <button class="chip" data-v="game" aria-pressed="false">⏱ Timed game</button>
+          </div>
+        </div>
+
         <div class="group"><b>Type</b>
           <div class="chips" id="typeChips">
             <button class="chip" data-v="mul" aria-pressed="true">× Multiply</button>
@@ -101,12 +126,22 @@
           </div>
         </div>
 
-        <div class="group"><b>How many questions?</b>
+        <div class="group" id="lenGroup"><b>How many questions?</b>
           <div class="chips" id="lenChips">
             <button class="chip" data-v="10" aria-pressed="false">10</button>
             <button class="chip" data-v="20" aria-pressed="true">20</button>
             <button class="chip" data-v="30" aria-pressed="false">30</button>
           </div>
+        </div>
+
+        <div class="group hidden" id="timeGroup"><b>Seconds per question</b>
+          <div class="chips" id="timeChips">
+            <button class="chip" data-v="3" aria-pressed="false">3 sec</button>
+            <button class="chip" data-v="5" aria-pressed="true">5 sec</button>
+            <button class="chip" data-v="8" aria-pressed="false">8 sec</button>
+          </div>
+          <div class="rules">20 questions. Right answer <b>+1</b> · wrong answer <b>−2</b> · out of time <b>0</b>.
+            Not sure? It's better to let the time run out than to guess!</div>
         </div>
 
         <button class="go" id="startBtn">Start</button>
@@ -116,9 +151,13 @@
     <!-- Quiz -->
     <section class="screen hidden" id="quiz">
       <div class="progress"><i id="bar"></i></div>
-      <div class="problem" id="problem"></div>
-      <div class="answers" id="answers"></div>
-      <div class="feedback" id="feedback"></div>
+      <div class="timer hidden" id="timer"><div class="track"><i id="tbar"></i></div><span class="secs" id="tsecs"></span></div>
+      <div class="countdown hidden" id="countdown"></div>
+      <div id="play">
+        <div class="problem" id="problem"></div>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback"></div>
+      </div>
     </section>
 
     <!-- Results -->
@@ -126,6 +165,8 @@
       <div class="card">
         <h2 id="resTitle"></h2>
         <div class="big" id="resScore"></div>
+        <div class="breakdown hidden" id="resBreak"></div>
+        <p class="best hidden" id="resBest"></p>
         <div id="resMissedWrap">
           <b>Facts to practice:</b>
           <ul class="missed" id="resMissed"></ul>
@@ -143,12 +184,14 @@
 {
   const $ = id => document.getElementById(id);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const GAME_LEN = 20, PTS_RIGHT = 1, PTS_WRONG = -2, PTS_TIMEOUT = 0;
 
   // ---------- Settings ----------
-  const state = { type: "mul", tables: new Set([2, 3, 4, 5, 6, 7, 8, 9]), len: 20 };
+  const state = { mode: "practice", type: "mul", tables: new Set([2, 3, 4, 5, 6, 7, 8, 9]), len: 20, secs: 5 };
   try {
     const saved = JSON.parse(localStorage.getItem("factsQuizSettings") || "null");
-    if (saved) { state.type = saved.type; state.tables = new Set(saved.tables); state.len = saved.len; }
+    if (saved) Object.assign(state, saved, { tables: new Set(saved.tables || [...state.tables]) });
   } catch (e) {}
   const save = () => { try { localStorage.setItem("factsQuizSettings", JSON.stringify({ ...state, tables: [...state.tables] })); } catch (e) {} };
 
@@ -156,24 +199,33 @@
     for (const b of $(groupId).querySelectorAll(".chip")) b.setAttribute("aria-pressed", String(b.dataset.v === String(value)));
   }
   $("tableChips").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="chip" data-n="${n}">${n}</button>`).join("");
-  function paintTables() {
+  function paintSetup() {
+    pressGroup("modeChips", state.mode); pressGroup("typeChips", state.type);
+    pressGroup("lenChips", state.len); pressGroup("timeChips", state.secs);
     for (const b of $("tableChips").children) b.setAttribute("aria-pressed", String(state.tables.has(+b.dataset.n)));
+    $("lenGroup").classList.toggle("hidden", state.mode === "game");
+    $("timeGroup").classList.toggle("hidden", state.mode !== "game");
     $("startBtn").disabled = state.tables.size === 0;
+    $("startBtn").textContent = state.mode === "game" ? "Start the game" : "Start";
   }
-  pressGroup("typeChips", state.type); pressGroup("lenChips", state.len); paintTables();
+  paintSetup();
 
-  $("typeChips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; state.type = b.dataset.v; pressGroup("typeChips", state.type); save(); });
-  $("lenChips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; state.len = +b.dataset.v; pressGroup("lenChips", state.len); save(); });
+  const chipSetter = (groupId, key, num) => $(groupId).addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    state[key] = num ? +b.dataset.v : b.dataset.v; paintSetup(); save();
+  });
+  chipSetter("modeChips", "mode"); chipSetter("typeChips", "type");
+  chipSetter("lenChips", "len", true); chipSetter("timeChips", "secs", true);
   $("tableChips").addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;
-    const n = +b.dataset.n; state.tables.has(n) ? state.tables.delete(n) : state.tables.add(n); paintTables(); save();
+    const n = +b.dataset.n; state.tables.has(n) ? state.tables.delete(n) : state.tables.add(n); paintSetup(); save();
   });
-  $("allBtn").addEventListener("click", () => { state.tables = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]); paintTables(); save(); });
-  $("noneBtn").addEventListener("click", () => { state.tables = new Set(); paintTables(); save(); });
+  $("allBtn").addEventListener("click", () => { state.tables = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]); paintSetup(); save(); });
+  $("noneBtn").addEventListener("click", () => { state.tables = new Set(); paintSetup(); save(); });
 
   // ---------- Facts and wrong answers ----------
-  // Multiplication: a × b, where a is one of the chosen facts and b is 1–9.
-  // Division: (d × q) ÷ d = q, where d is one of the chosen facts and q is 1–9 (single-digit answer).
+  // Multiplication: a × b, where one number is a chosen fact and the other is 1–9.
+  // Division: (d × q) ÷ d = q, where d is a chosen fact and q is 1–9 (single-digit answer).
   function factPool() {
     const pool = [];
     for (const t of state.tables) for (let k = 1; k <= 9; k++) {
@@ -213,68 +265,166 @@
   const helpText = f => f.op === "mul" ? `${f.a} × ${f.b} = <b>${f.a * f.b}</b>`
     : `${f.d * f.q} ÷ ${f.d} = <b>${f.q}</b>, because ${f.q} × ${f.d} = ${f.d * f.q}`;
 
-  // ---------- Quiz ----------
-  let round = [], idx = 0, score = 0, missed = [], locked = false, firstTry = true;
+  // ---------- Round state ----------
+  let round = [], idx = 0, timed = false, locked = false;
+  let nRight = 0, nWrong = 0, nLate = 0, points = 0, missed = [];
+  let token = 0;                 // bumps every question/round so old timers can't fire late
+  let tStart = 0, rafId = 0, advanceId = 0;
 
-  function startRound(facts) {
-    round = facts; idx = 0; score = 0; missed = [];
-    show("quiz"); ask();
+  function makeFacts(n) {
+    const facts = [];
+    while (facts.length < n) facts.push(...shuffle(factPool()).slice(0, n - facts.length));   // small pools repeat
+    return facts;
   }
-  function newRound() {
-    const pool = shuffle(factPool()), facts = [];
-    while (facts.length < state.len && pool.length) facts.push(...pool.splice(0, state.len - facts.length));
-    while (facts.length < state.len) facts.push(...shuffle(factPool()).slice(0, state.len - facts.length));   // small pools repeat
-    startRound(facts);
+
+  function startRound(facts, isTimed) {
+    stopTimer(); clearTimeout(advanceId); token++;
+    round = facts; idx = 0; timed = isTimed;
+    nRight = nWrong = nLate = points = 0; missed = [];
+    $("timer").classList.toggle("hidden", !timed);
+    show("quiz");
+    if (timed) countdown(token); else ask();
+  }
+  const newRound = () => startRound(makeFacts(state.mode === "game" ? GAME_LEN : state.len), state.mode === "game");
+
+  // 3-2-1 before a timed game
+  function countdown(tk) {
+    $("play").classList.add("hidden"); $("countdown").classList.remove("hidden");
+    $("tbar").style.width = "100%"; $("tbar").classList.remove("low"); $("tsecs").textContent = state.secs;
+    updateStat();
+    let n = 3;
+    const step = () => {
+      if (tk !== token) return;
+      if (n === 0) { $("countdown").classList.add("hidden"); $("play").classList.remove("hidden"); ask(); return; }
+      $("countdown").textContent = n--; setTimeout(step, 700);
+    };
+    step();
+  }
+
+  function updateStat() {
+    $("stat").textContent = timed
+      ? `${Math.min(idx + 1, round.length)} of ${round.length} · Score ${String(points).replace("-", "−")}`
+      : `${Math.min(idx + 1, round.length)} of ${round.length} · ${nRight} right`;
   }
 
   function ask() {
-    const f = round[idx]; locked = false; firstTry = true;
+    const f = round[idx]; locked = false; token++;
     $("problem").innerHTML = `${problemText(f)} = <span class="q">?</span>`;
     const choices = shuffle([answerOf(f), ...wrongAnswers(f)]);
     $("answers").innerHTML = choices.map((v, i) => `<button class="ans" data-v="${v}"><span class="k">${i + 1}</span>${v}</button>`).join("");
     $("feedback").className = "feedback"; $("feedback").innerHTML = "";
     $("bar").style.width = (idx / round.length * 100) + "%";
-    $("stat").textContent = `${idx + 1} of ${round.length} · ${score} right`;
+    updateStat();
+    if (timed) startTimer(token);
+  }
+
+  // ---------- Timer ----------
+  function startTimer(tk) {
+    const total = state.secs * 1000;
+    tStart = performance.now();
+    const tick = now => {
+      if (tk !== token || locked) return;
+      const left = Math.max(0, total - (now - tStart));
+      $("tbar").style.width = (left / total * 100) + "%";
+      $("tbar").classList.toggle("low", left < 1500);
+      $("tsecs").textContent = Math.ceil(left / 1000);
+      if (left <= 0) { timeUp(); return; }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+  function stopTimer() { cancelAnimationFrame(rafId); }
+
+  function reveal(chosen) {
+    const right = answerOf(round[idx]);
+    for (const b of $("answers").children) {
+      if (+b.dataset.v === right) b.classList.add("right");
+      else if (b === chosen) b.classList.add("wrong");
+      else b.classList.add("dim");
+    }
+  }
+
+  function advanceAfter(ms) {
+    const tk = token;
+    advanceId = setTimeout(() => { if (tk === token) next(); }, ms);
+  }
+
+  function timeUp() {
+    if (locked) return;
+    locked = true; stopTimer();
+    const f = round[idx];
+    nLate++; points += PTS_TIMEOUT; missed.push(f);
+    reveal(null);
+    $("feedback").className = "feedback late";
+    $("feedback").innerHTML = `<span class="pts">0</span><span>Time's up! ${helpText(f)}</span>`;
+    updateStat(); advanceAfter(1800);
   }
 
   function choose(btn) {
     if (locked || !btn) return;
-    const f = round[idx], right = answerOf(f), v = +btn.dataset.v;
-    locked = true;
-    for (const b of $("answers").children) {
-      if (+b.dataset.v === right) b.classList.add("right");
-      else if (b === btn) b.classList.add("wrong");
-      else b.classList.add("dim");
-    }
-    if (v === right) {
-      score++;
+    locked = true; stopTimer();
+    const f = round[idx], right = answerOf(f), isRight = +btn.dataset.v === right;
+    reveal(btn);
+    if (isRight) {
+      nRight++; points += timed ? PTS_RIGHT : 0;
       $("feedback").className = "feedback good";
-      $("feedback").textContent = pick(["Correct!", "Great job!", "You got it!", "Nice!"]);
-      setTimeout(next, 900);
+      $("feedback").innerHTML = timed ? `<span class="pts">+1</span><span>${pick(["Correct!", "Great job!", "Nice!"])}</span>`
+                                      : pick(["Correct!", "Great job!", "You got it!", "Nice!"]);
+      updateStat(); advanceAfter(timed ? 650 : 900);
     } else {
-      missed.push(f);
+      nWrong++; points += timed ? PTS_WRONG : 0; missed.push(f);
       $("feedback").className = "feedback bad";
-      $("feedback").innerHTML = `<span>${helpText(f)}</span><button class="next" id="nextBtn">Next →</button>`;
-      $("nextBtn").addEventListener("click", next);
-      $("nextBtn").focus();
+      if (timed) {
+        $("feedback").innerHTML = `<span class="pts">−2</span><span>${helpText(f)}</span>`;
+        updateStat(); advanceAfter(1800);
+      } else {
+        $("feedback").innerHTML = `<span>${helpText(f)}</span><button class="next" id="nextBtn">Next →</button>`;
+        $("nextBtn").addEventListener("click", next);
+        $("nextBtn").focus();
+        updateStat();
+      }
     }
-    $("stat").textContent = `${idx + 1} of ${round.length} · ${score} right`;
   }
-  const pick = a => a[Math.floor(Math.random() * a.length)];
 
   function next() {
+    clearTimeout(advanceId);
     idx++;
     if (idx < round.length) ask(); else finish();
   }
 
+  // ---------- Results ----------
+  function bestKey() { return `factsQuizBest|${state.type}|${[...state.tables].sort().join("")}|${state.secs}`; }
+
   function finish() {
+    token++; stopTimer();
     $("bar").style.width = "100%";
-    const pct = score / round.length;
-    $("resTitle").textContent = pct === 1 ? "Perfect score!" : pct >= 0.8 ? "Great work!" : pct >= 0.6 ? "Good practice!" : "Keep practicing!";
-    $("resScore").textContent = `${score} / ${round.length}`;
     const uniq = [...new Map(missed.map(f => [factText(f), f])).values()];
+    $("resBreak").classList.toggle("hidden", !timed);
+    $("resBest").classList.toggle("hidden", !timed);
+    if (timed) {
+      $("resTitle").textContent = points >= 18 ? "Amazing game!" : points >= 12 ? "Great game!" : points >= 5 ? "Nice try!" : "Keep practicing!";
+      $("resScore").textContent = `${String(points).replace("-", "−")} point${Math.abs(points) === 1 ? "" : "s"}`;
+      $("resBreak").innerHTML = `<span class="r">${nRight} right (+${nRight})</span>
+        <span class="w">${nWrong} wrong (${nWrong ? "−" + nWrong * 2 : "0"})</span>
+        <span class="t">${nLate} out of time (0)</span>`;
+      let best = null;
+      try { best = localStorage.getItem(bestKey()); } catch (e) {}
+      best = best === null ? null : +best;
+      const isNew = best === null || points > best;
+      if (isNew) { try { localStorage.setItem(bestKey(), String(points)); } catch (e) {} }
+      $("resBest").className = "best" + (isNew && best !== null ? " new" : "");
+      $("resBest").textContent = best === null ? `First game with these settings (${state.secs} sec).`
+        : isNew ? `New best score! The old best was ${best}.`
+        : `Best score with these settings (${state.secs} sec): ${best}`;
+    } else {
+      const pct = nRight / round.length;
+      $("resTitle").textContent = pct === 1 ? "Perfect score!" : pct >= 0.8 ? "Great work!" : pct >= 0.6 ? "Good practice!" : "Keep practicing!";
+      $("resScore").textContent = `${nRight} / ${round.length}`;
+    }
     $("resMissedWrap").classList.toggle("hidden", uniq.length === 0);
     $("redoBtn").classList.toggle("hidden", uniq.length === 0);
+    $("redoBtn").textContent = timed ? "Practice missed (no timer)" : "Practice the missed ones";
+    $("againBtn").textContent = timed ? "Play again" : "New round";
     $("resMissed").innerHTML = uniq.map(f => `<li>${factText(f)}</li>`).join("");
     show("results");
   }
@@ -286,10 +436,10 @@
 
   $("startBtn").addEventListener("click", newRound);
   $("againBtn").addEventListener("click", newRound);
-  $("setupBtn").addEventListener("click", () => show("setup"));
+  $("setupBtn").addEventListener("click", () => { token++; show("setup"); });
   $("redoBtn").addEventListener("click", () => {
     const uniq = [...new Map(missed.map(f => [factText(f), f])).values()];
-    startRound(shuffle(uniq.concat(uniq)));          // each missed fact twice
+    startRound(shuffle(uniq.concat(uniq)), false);          // each missed fact twice, no timer
   });
   $("answers").addEventListener("click", e => choose(e.target.closest(".ans")));
   document.addEventListener("keydown", e => {
@@ -297,6 +447,7 @@
     if (/^[1-4]$/.test(e.key) && !locked) choose($("answers").children[+e.key - 1]);
     else if ((e.key === "Enter" || e.key === " ") && locked && $("nextBtn")) { e.preventDefault(); next(); }
   });
+  // If the app is hidden mid-game (switching apps), the timer keeps running by wall clock, which is fair and simple.
 }
 </script>
 </body>
