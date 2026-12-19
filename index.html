@@ -23,6 +23,13 @@
   .add { --c: #1f7a4d; } .sub { --c: #b5541c; } .mul { --c: #1f5f9e; } .div { --c: #7a3fa0; } .frac { --c: #b0306a; }
   footer { max-width: 1100px; margin: 0 auto; padding: 0 max(4vw, 16px) 40px; color: #4a5562; font-size: 14px; }
   @media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
+  .rating { display: block; background: #fff; border-radius: 10px; padding: 14px 16px; border: 1px solid #dde3ea; border-top: 4px solid #1f3a5f; color: inherit; text-decoration: none; }
+  .rating .lbl { font-size: 14px; color: #4a5562; font-weight: 600; }
+  .rating .val { font-size: 30px; font-weight: 800; color: #1f3a5f; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .rating .val small { font-size: 15px; margin-left: 6px; }
+  .rating .val small.up { color: #1f7a4d; } .rating .val small.down { color: #b5303a; }
+  .rating .tier { display: inline-block; font-size: 13px; font-weight: 800; padding: 1px 9px; border-radius: 10px; background: #eef1f6; color: #1f3a5f; margin-left: 4px; }
+  .rating .none { font-size: 15px; color: #4a5562; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -35,6 +42,8 @@
     <h2>Practice on screen</h2>
     <div class="grid">
       <a class="card mul" href="facts-quiz.html"><div class="sample">7 × 8 = ?</div><b>Math facts quiz</b><span>Timed game or practice, with sound</span></a>
+      <a class="rating" href="facts-quiz.html" id="rate-mul"></a>
+      <a class="rating" href="facts-quiz.html" id="rate-div"></a>
     </div>
 
     <h2>Addition &amp; subtraction</h2>
@@ -67,5 +76,20 @@
   </main>
 
   <footer>In the print dialog, turn off “Headers and footers” for clean pages.</footer>
+<script>
+{
+  // Skill ratings from the facts quiz, saved in this browser
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem("factsQuizRating") || "{}"); } catch (e) {}
+  const tiers = [[1500, "Diamond"], [1350, "Platinum"], [1200, "Gold"], [1050, "Silver"], [900, "Bronze"], [-Infinity, "Starter"]];
+  for (const [op, name] of [["mul", "× Multiplication rating"], ["div", "÷ Division rating"]]) {
+    const el = document.getElementById("rate-" + op), p = all[op];
+    if (!p) { el.innerHTML = `<div class="lbl">${name}</div><div class="none">Play the quiz to get a rating.</div>`; continue; }
+    const r = Math.round(p.r), tier = tiers.find(t => r >= t[0])[1];
+    const d = p.last || 0, ch = d ? `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" + d : "−" + -d}</small>` : "";
+    el.innerHTML = `<div class="lbl">${name}</div><div class="val">${r}${ch}<span class="tier">${tier}</span></div>`;
+  }
+}
+</script>
 </body>
 </html>

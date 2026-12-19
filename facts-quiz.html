@@ -118,6 +118,33 @@
   .breakdown .t { color: var(--gold); border-color: rgba(255,204,51,.5); background: rgba(255,204,51,.08); }
   .best { color: var(--mute); margin: 0 0 12px; }
   .best.new { color: var(--good); font-weight: 800; }
+  .ratings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 8px; }
+  .rate { border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(31,17,69,.7); min-width: 0; }
+  .rate .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .rate .op { font-size: 14px; font-weight: 700; color: var(--cyan); }
+  .rate .tier { font-size: 13px; font-weight: 800; padding: 2px 9px; border-radius: 10px; color: #1a0730; background: var(--tc, var(--mute)); white-space: nowrap; }
+  .rate .num { font-size: 40px; font-weight: 800; color: #fff; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .rate .num small { font-size: 16px; font-weight: 700; margin-left: 6px; }
+  .rate .num small.up { color: var(--good); } .rate .num small.down { color: var(--bad); }
+  .rate .none { font-size: 15px; color: var(--mute); margin-top: 6px; }
+  .rate svg { display: block; width: 100%; height: 34px; margin-top: 4px; }
+  .rate .meta { font-size: 12px; color: var(--mute); }
+  @media (max-width: 520px) { .ratings { grid-template-columns: 1fr; } }
+  .resrate { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
+  .resrate span { padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .resrate .up { color: var(--good); } .resrate .down { color: var(--bad); }
+  .suggest { margin: 4px 0 16px; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--cyan); background: rgba(41,230,255,.07);
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .suggest.up { border-color: var(--good); background: rgba(57,255,154,.07); }
+  .suggest.down { border-color: var(--gold); background: rgba(255,204,51,.07); }
+  .suggest > div { flex: 1; min-width: 220px; }
+  .suggest b { display: block; font-size: 19px; color: #fff; margin-bottom: 2px; }
+  .suggest p { margin: 0; color: var(--mute); font-size: 15px; }
+  .suggest p strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .suggest button { min-height: 50px; padding: 0 20px; font: 800 17px "Helvetica Neue", Arial, sans-serif; border-radius: 12px; cursor: pointer;
+    background: transparent; color: var(--cyan); border: 2px solid var(--cyan); }
+  .suggest.up button { color: var(--good); border-color: var(--good); }
+  .suggest.down button { color: var(--gold); border-color: var(--gold); }
   #resMissedWrap > b { color: var(--cyan); }
   .missed { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
   .missed li { background: rgba(255,77,109,.12); border: 1px solid rgba(255,77,109,.5); color: #ffd0d9; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -184,6 +211,7 @@
       <div class="card">
         <h2>Pick your practice</h2>
         <p class="lead">Each question has 4 choices. Only one is right!</p>
+        <div class="ratings" id="ratings"></div>
 
         <div class="group"><b>Mode</b>
           <div class="chips" id="modeChips">
@@ -218,6 +246,8 @@
 
         <div class="group hidden" id="timeGroup"><b>Seconds per question</b>
           <div class="chips" id="timeChips">
+            <button class="chip" data-v="1" aria-pressed="false">1 sec</button>
+            <button class="chip" data-v="2" aria-pressed="false">2 sec</button>
             <button class="chip" data-v="3" aria-pressed="false">3 sec</button>
             <button class="chip" data-v="5" aria-pressed="true">5 sec</button>
             <button class="chip" data-v="8" aria-pressed="false">8 sec</button>
@@ -247,8 +277,10 @@
       <div class="card">
         <h2 id="resTitle"></h2>
         <div class="big" id="resScore"></div>
+        <div class="resrate" id="resRate"></div>
         <div class="breakdown hidden" id="resBreak"></div>
         <p class="best hidden" id="resBest"></p>
+        <div class="suggest hidden" id="suggest"></div>
         <div id="resMissedWrap">
           <b>Facts to practice:</b>
           <ul class="missed" id="resMissed"></ul>
@@ -541,7 +573,7 @@
       if (tk !== token || locked) return;
       const left = Math.max(0, total - (now - tStart));
       $("tbar").style.width = (left / total * 100) + "%";
-      $("tbar").classList.toggle("low", left < 1500);
+      $("tbar").classList.toggle("low", left < Math.min(1500, total * 0.3));
       $("tsecs").textContent = Math.ceil(left / 1000);
       if (left <= 0) { timeUp(); return; }
       rafId = requestAnimationFrame(tick);
@@ -603,7 +635,8 @@
       if (timed) {
         $("feedback").innerHTML = `<span class="pts">−2</span><span>${helpText(f)}</span><button class="next" id="nextBtn">Next →</button>`;
         $("nextBtn").addEventListener("click", next);   // skip the rest of the review
-        updateStat(); reviewBar(state.secs * 1000); advanceAfter(state.secs * 1000);   // review as long as the timer
+        const review = Math.max(3, state.secs) * 1000;   // review as long as the timer, but never under 3 seconds
+        updateStat(); reviewBar(review); advanceAfter(review);
       } else {
         $("feedback").innerHTML = `<span>${helpText(f)}</span><button class="next" id="nextBtn">Next →</button>`;
         $("nextBtn").addEventListener("click", next);
@@ -620,6 +653,122 @@
   }
 
   // ---------- Results ----------
+  // ---------- Skill rating (Elo-style), one for × and one for ÷ ----------
+  // Every answered question is a "match" between the player's rating and the fact's difficulty.
+  // Score for a question: wrong 0, out of time 0.1, right 0.6 to 1.0 (1.0 at 0.5 s or faster, 0.6 at 5 s or slower).
+  // The rating moves by K × (score − expected score). K is 24 for the first 40 questions, then 12.
+  const RATING_KEY = "factsQuizRating", START = 1000;
+  const HARD = { 1: 0, 2: 1, 3: 3, 4: 4, 5: 2, 6: 6, 7: 7, 8: 7, 9: 5 };   // how hard each number's facts usually are
+  const TIERS = [[1500, "Diamond", "#7ff0ff"], [1350, "Platinum", "#d8c8ff"], [1200, "Gold", "#ffcc33"],
+                 [1050, "Silver", "#cfd6e4"], [900, "Bronze", "#e0a070"], [-Infinity, "Starter", "#b9acd9"]];
+  const tierOf = r => TIERS.find(t => r >= t[0]);
+  const loadRatings = () => { try { return JSON.parse(localStorage.getItem(RATING_KEY) || "{}"); } catch (e) { return {}; } };
+  const saveRatings = r => { try { localStorage.setItem(RATING_KEY, JSON.stringify(r)); } catch (e) {} };
+  const factDifficulty = f => f.op === "mul" ? 700 + 45 * (HARD[f.a] + HARD[f.b]) : 760 + 45 * (HARD[f.d] + HARD[f.q]);
+  function questionScore(e) {
+    if (e.res === "w") return 0;
+    if (e.res === "t") return 0.1;
+    return 0.6 + 0.4 * Math.min(1, Math.max(0, (5 - e.ms / 1000) / 4.5));
+  }
+  function updateRatings() {
+    const all = loadRatings(), changes = {};
+    for (const e of log) {
+      const op = e.f.op, p = all[op] || (all[op] = { r: START, n: 0, hist: [] });
+      if (!changes[op]) changes[op] = { before: p.r };
+      const expected = 1 / (1 + Math.pow(10, (factDifficulty(e.f) - p.r) / 400));
+      p.r += (p.n < 40 ? 24 : 12) * (questionScore(e) - expected);
+      p.n++;
+    }
+    for (const op in changes) {
+      const p = all[op];
+      p.hist = (p.hist || []).concat(Math.round(p.r)).slice(-30);
+      p.last = Math.round(p.r) - Math.round(changes[op].before);
+      changes[op].after = p.r; changes[op].delta = p.last;
+    }
+    saveRatings(all);
+    return changes;
+  }
+  function spark(hist) {
+    if (!hist || hist.length < 2) return "";
+    const lo = Math.min(...hist) - 5, hi = Math.max(...hist) + 5, W = 200, H = 34;
+    const pts = hist.map((v, i) => `${(i / (hist.length - 1) * W).toFixed(1)},${(H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1)}`).join(" ");
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#29e6ff" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+  }
+  const sign = d => d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0";
+  function paintRatings() {
+    const all = loadRatings();
+    $("ratings").innerHTML = [["mul", "× Multiplication"], ["div", "÷ Division"]].map(([op, name]) => {
+      const p = all[op];
+      if (!p) return `<div class="rate"><div class="top"><span class="op">${name}</span></div><div class="none">No rating yet. Play a round to get one!</div></div>`;
+      const r = Math.round(p.r), t = tierOf(r);
+      return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier" style="--tc:${t[2]}">${t[1]}</span></div>
+        <div class="num">${r}${p.last ? `<small class="${p.last > 0 ? "up" : "down"}">${sign(p.last)}</small>` : ""}</div>
+        ${spark(p.hist)}<div class="meta">${p.n} questions answered</div></div>`;
+    }).join("");
+  }
+  paintRatings();
+
+  // ---------- Suggested next level ----------
+  // Starting-point rules (easy to tune):
+  //  Harder:  the MEDIAN answer time is under half of the next faster timer, with 85%+ right and at most 2 wrong.
+  //  Easier:  the AVERAGE answer time is above 70% of the current timer, or 4+ ran out of time, or 5+ were wrong.
+  //  Out-of-time questions count as the full timer length in both numbers.
+  const LEVELS = [8, 5, 3, 2, 1];
+  const UP_MEDIAN_SHARE = 0.5, DOWN_AVERAGE_SHARE = 0.7, UP_ACCURACY = 0.85, UP_MAX_WRONG = 2, DOWN_TIMEOUTS = 4, DOWN_WRONG = 5;
+  let suggestion = null;
+
+  const secW = n => `${n} second${n === 1 ? "" : "s"}`;
+  function suggestNext() {
+    if (!log.length) return null;
+    const times = log.map(e => e.ms / 1000).sort((x, y) => x - y);
+    const mid = times.length >> 1;
+    const median = times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
+    const average = times.reduce((t, v) => t + v, 0) / times.length;
+    const acc = nRight / log.length, med = median.toFixed(1), avg = average.toFixed(1), pct = Math.round(acc * 100);
+    const accurate = acc >= UP_ACCURACY && nWrong <= UP_MAX_WRONG;
+
+    if (!timed) {          // practice: suggest a starting timer for the game
+      const fit = [...LEVELS].reverse().find(l => median <= l * UP_MEDIAN_SHARE) || 8;
+      return accurate
+        ? { kind: "up", title: `Try the timed game at ${secW(fit)}`, why: `Half your answers took <strong>${med} s</strong> or less with <strong>${pct}%</strong> right.`, secs: fit, label: `Play at ${fit} sec` }
+        : { kind: "same", title: "Keep practicing", why: `You got <strong>${pct}%</strong> right. Aim for 85% before trying the timed game.` };
+    }
+
+    const i = LEVELS.indexOf(state.secs), next = LEVELS[i + 1], prev = LEVELS[i - 1];
+    if (average > state.secs * DOWN_AVERAGE_SHARE || nLate >= DOWN_TIMEOUTS || nWrong >= DOWN_WRONG) {
+      const why = nWrong >= DOWN_WRONG ? `<strong>${nWrong}</strong> wrong answers this round. Slowing down helps.`
+        : nLate >= DOWN_TIMEOUTS ? `<strong>${nLate}</strong> questions ran out of time.`
+        : `Your answers averaged <strong>${avg} s</strong>, close to the ${state.secs}-second limit.`;
+      return prev
+        ? { kind: "down", title: `Try a little more time: ${secW(prev)}`, why, secs: prev, label: `Play at ${prev} sec` }
+        : { kind: "down", title: "Try Practice mode for a bit", why: why + " Practice has no timer.", mode: "practice", label: "Practice mode" };
+    }
+    if (accurate && median < (next || state.secs) * UP_MEDIAN_SHARE) {
+      return next
+        ? { kind: "up", title: `Ready for the next level: ${secW(next)}?`, why: `Half your answers took <strong>${med} s</strong> or less, under half of ${secW(next)}, with <strong>${pct}%</strong> right.`, secs: next, label: `Try ${next} sec` }
+        : { kind: "up", title: "Top speed!", why: `Half your answers took <strong>${med} s</strong> or less at the fastest timer. Try adding more facts, or Both (× and ÷).`, setup: true, label: "Change facts" };
+    }
+    const goal = ((next || state.secs) * UP_MEDIAN_SHARE).toFixed(1);
+    return { kind: "same", title: `Stay at ${secW(state.secs)}`,
+      why: next ? `Half your answers took <strong>${med} s</strong> or less. The ${next}-second level opens up when that is under <strong>${goal} s</strong> with 85% right.`
+                : `Half your answers took <strong>${med} s</strong> or less. Keep it under <strong>${goal} s</strong> with 85% right to try more facts.` };
+  }
+
+  function paintSuggestion() {
+    suggestion = suggestNext();
+    const el = $("suggest");
+    el.classList.toggle("hidden", !suggestion);
+    if (!suggestion) return;
+    el.className = `suggest ${suggestion.kind}`;
+    el.innerHTML = `<div><b>${suggestion.title}</b><p>${suggestion.why}</p></div>${suggestion.label ? `<button id="suggestBtn">${suggestion.label}</button>` : ""}`;
+    if (suggestion.label) $("suggestBtn").addEventListener("click", () => {
+      if (suggestion.setup) { token++; show("setup"); return; }
+      if (suggestion.secs) { state.secs = suggestion.secs; state.mode = "game"; }
+      if (suggestion.mode) state.mode = suggestion.mode;
+      paintSetup(); save(); newRound();
+    });
+  }
+
   function bestKey() { return `factsQuizBest|${state.type}|${[...state.tables].sort().join("")}|${state.secs}`; }
 
   function finish() {
@@ -648,6 +797,12 @@
       $("resTitle").textContent = pct === 1 ? "Perfect score!" : pct >= 0.8 ? "Great work!" : pct >= 0.6 ? "Good practice!" : "Keep practicing!";
       $("resScore").textContent = `${nRight} / ${round.length}`;
     }
+    paintSuggestion();
+    const changes = updateRatings();
+    $("resRate").innerHTML = Object.entries(changes).map(([op, c]) => {
+      const r = Math.round(c.after), t = tierOf(r);
+      return `<span>${op === "mul" ? "× rating" : "÷ rating"} ${r} <b class="${c.delta > 0 ? "up" : c.delta < 0 ? "down" : ""}">(${sign(c.delta)})</b> · ${t[1]}</span>`;
+    }).join("");
     $("resMissedWrap").classList.toggle("hidden", uniq.length === 0);
     $("redoBtn").classList.toggle("hidden", uniq.length === 0);
     $("redoBtn").textContent = timed ? "Practice missed (no timer)" : "Practice the missed ones";
@@ -664,14 +819,14 @@
     if (!log.length) return "";
     const answered = log.filter(e => e.res !== "t");
     // Bins: half seconds for 3 and 5 second games, whole seconds otherwise; practice caps at a "10+" bin.
-    const width = timed && state.secs <= 5 ? 0.5 : 1;
+    const width = timed && state.secs <= 2 ? 0.25 : timed && state.secs <= 5 ? 0.5 : 1;
     const nBins = timed ? Math.round(state.secs / width)
                         : Math.min(10, Math.max(3, Math.ceil(Math.max(...answered.map(e => e.ms), 1) / 1000)));
     const bins = Array.from({ length: nBins }, () => ({ r: 0, w: 0, t: 0 }));
     for (const e of answered) bins[Math.min(nBins - 1, Math.floor(e.ms / 1000 / width))][e.res]++;
     const late = log.length - answered.length;
     const cols = bins.map((b, i) => {
-      const lo = +(i * width).toFixed(1), hi = +((i + 1) * width).toFixed(1);
+      const lo = +(i * width).toFixed(2), hi = +((i + 1) * width).toFixed(2);
       return { ...b, label: !timed && i === nBins - 1 && nBins === 10 ? `${lo}+` : `${lo}–${hi}` };
     });
     if (timed) cols.push({ r: 0, w: 0, t: late, label: "Out of time" });
@@ -702,6 +857,7 @@
   }
 
   function show(id) {
+    if (id === "setup") paintRatings();
     for (const s of ["setup", "quiz", "results"]) $(s).classList.toggle("hidden", s !== id);
     $("stat").classList.toggle("hidden", id !== "quiz");
   }
