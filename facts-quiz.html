@@ -515,7 +515,8 @@
   const state = { mode: "game", type: "mul", tables: new Set([2, 3, 4, 5, 6, 7, 8, 9]), len: 20, secs: 5 };
   try {
     const saved = JSON.parse(localStorage.getItem("factsQuizSettings") || "null");
-    if (saved) Object.assign(state, saved, { tables: new Set(saved.tables || [...state.tables]), mode: "game", secs: 5 });   // always open on Timed game, 5 sec
+    // First visit: Timed game at 5 seconds. After that, the last used mode, timer and facts are remembered.
+    if (saved) Object.assign(state, saved, { tables: new Set(saved.tables || [...state.tables]) });
   } catch (e) {}
   const save = () => { try { localStorage.setItem("factsQuizSettings", JSON.stringify({ ...state, tables: [...state.tables] })); } catch (e) {} };
 
