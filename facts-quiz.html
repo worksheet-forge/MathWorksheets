@@ -6,120 +6,176 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Math Facts Quiz</title>
 <style>
-  :root { --navy: #1f3a5f; --gold: #ffc94d; --bg: #f3f5f8; --ink: #111; --good: #1f8a4c; --bad: #c0392b; --line: #dde3ea; }
+  /* VOICE: 1980s TV game show from the future: loud, glowing, fun, but every number reads at a glance.
+     IDEA: a neon arcade cabinet over a synthwave sunset with a scrolling grid floor.
+     PICTURE: the striped sun and perspective grid behind everything; glowing answer panels up front.
+     COLOUR and TYPE: deep night purple, hot magenta, electric cyan, sunset gold; plain Helvetica/Arial everywhere so numbers stay easy to read.
+     LAYOUT: same screens as the regular quiz; solid dark panels behind all text keep it legible over the background. */
+  :root { --bg: #0d0620; --panel: #170c33; --panel2: #1f1145; --ink: #f4efff; --mute: #b9acd9;
+    --pink: #ff3ea5; --cyan: #29e6ff; --gold: #ffcc33; --good: #39ff9a; --bad: #ff4d6d; --late: #ffcc33; --line: #3b2a6e; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { height: 100%; }
-  body { margin: 0; min-height: 100%; }
-  body { background: var(--bg); color: var(--ink); font: 18px/1.4 "Helvetica Neue", Arial, sans-serif;
-    display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  html { height: 100%; background: #0d0620 linear-gradient(180deg, #0a0418 0%, #1b0b3d 45%, #3a0f55 62%, #0d0620 62.2%) fixed; }
+  body { margin: 0; min-height: 100%; color: var(--ink); font: 18px/1.45 "Helvetica Neue", Arial, sans-serif;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-  header { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 16px; padding: 12px 20px; flex-wrap: wrap; }
-  header a { color: #fff; text-decoration: none; opacity: .85; font-size: 15px; }
-  header a:hover { opacity: 1; text-decoration: underline; }
-  header h1 { margin: 0; font-size: 20px; flex: 1; }
-  header .stat { font-size: 16px; font-variant-numeric: tabular-nums; }
-  header h1, header .stat { white-space: nowrap; }
-  @media (max-width: 520px) { header { gap: 10px; padding: 10px 14px; } header h1 { font-size: 16px; } header a, header .stat { font-size: 13px; } }
+  /* Synthwave sun and grid floor, fixed behind everything */
+  .scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .sky { position: absolute; left: 0; right: 0; top: 0; height: 62%; overflow: hidden; }
+  .sun { position: absolute; left: 50%; bottom: 0; width: min(60vw, 500px); transform: translate(-50%, 36%); opacity: .6;
+    filter: drop-shadow(0 0 40px rgba(255,62,165,.6)); }
+  .floor { position: absolute; left: -50%; right: -50%; top: 62%; height: 80%; transform-origin: top; transform: perspective(300px) rotateX(62deg);
+    background-image: linear-gradient(rgba(41,230,255,.55) 2px, transparent 2px), linear-gradient(90deg, rgba(255,62,165,.55) 2px, transparent 2px);
+    background-size: 60px 60px; animation: roll 1.6s linear infinite; mask: linear-gradient(#000, transparent 85%); -webkit-mask: linear-gradient(#000, transparent 85%); }
+  @keyframes roll { to { background-position: 0 60px; } }
+  .horizon { position: absolute; left: 0; right: 0; top: 62%; height: 2px; background: var(--pink); box-shadow: 0 0 18px 4px rgba(255,62,165,.7); }
 
-  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 20px; }
+  header { background: rgba(10,4,24,.92); border-bottom: 2px solid var(--pink); box-shadow: 0 2px 22px rgba(255,62,165,.35);
+    color: var(--ink); display: flex; align-items: center; gap: 14px; padding: 10px 18px; flex-wrap: wrap; position: relative; z-index: 2; }
+  header a { color: var(--cyan); text-decoration: none; font-size: 15px; }
+  header a:hover { text-decoration: underline; }
+  header h1 { margin: 0; font: 800 19px/1.1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 1px; flex: 1; color: #fff;
+    text-shadow: 0 0 10px rgba(255,62,165,.8); }
+  header .stat { font: 600 15px "Helvetica Neue", Arial, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
+  header h1, header .stat { white-space: nowrap; }
+  .toggles { display: flex; gap: 8px; }
+  .tog { font: 700 13px "Helvetica Neue", Arial, sans-serif; min-height: 36px; padding: 4px 12px; border-radius: 18px; cursor: pointer;
+    background: transparent; color: var(--mute); border: 1.5px solid var(--line); }
+  .tog[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(41,230,255,.35); }
+  @media (max-width: 560px) { header { gap: 8px; padding: 8px 12px; } header h1 { font-size: 14px; } header a, header .stat { font-size: 12px; } .tog { font-size: 12px; padding: 2px 9px; } }
+
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 20px; position: relative; z-index: 1; }
   .screen { width: 100%; max-width: 760px; }
   .hidden { display: none !important; }
 
-  /* Setup */
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: 0 4px 16px rgba(31,58,95,.08); }
-  .card h2 { margin: 0 0 4px; font-size: 26px; }
-  .card p.lead { margin: 0 0 18px; color: #4a5562; }
+  /* Panels */
+  .card { background: rgba(23,12,51,.94); border: 2px solid var(--cyan); border-radius: 18px; padding: 24px;
+    box-shadow: 0 0 0 1px rgba(41,230,255,.15), 0 0 30px rgba(41,230,255,.25), inset 0 0 40px rgba(41,230,255,.06); }
+  .card h2 { margin: 0 0 4px; font: 800 26px/1.15 "Helvetica Neue", Arial, sans-serif; letter-spacing: 1px; color: #fff; text-shadow: 0 0 12px rgba(255,62,165,.7); }
+  .card p.lead { margin: 0 0 18px; color: var(--mute); }
   .group { margin: 16px 0; }
-  .group > b { display: block; font-size: 15px; color: #4a5562; margin-bottom: 8px; font-weight: 600; }
+  .group > b { display: block; font-size: 14px; color: var(--cyan); margin-bottom: 8px; font-weight: 700; letter-spacing: .5px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { min-width: 52px; min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 2px solid var(--line);
-    background: #fff; font: inherit; font-weight: 700; cursor: pointer; color: var(--navy); }
-  .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
-  .chip.small { font-weight: 600; font-size: 15px; }
-  .rules { margin: 10px 0 0; padding: 10px 14px; background: #fff7e0; border-radius: 10px; font-size: 15px; color: #4a3b10; }
-  .rules b { font-variant-numeric: tabular-nums; }
-  .go { margin-top: 20px; width: 100%; min-height: 60px; font: inherit; font-size: 22px; font-weight: 800; border: 0; border-radius: 14px;
-    background: var(--gold); color: #111; cursor: pointer; }
-  .go:disabled { opacity: .5; }
+    background: var(--panel2); font: 700 17px "Helvetica Neue", Arial, sans-serif; cursor: pointer; color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: #fff; box-shadow: 0 0 14px rgba(255,62,165,.6); }
+  .chip.small { font-size: 15px; font-weight: 600; }
+  .rules { margin: 10px 0 0; padding: 10px 14px; background: rgba(255,204,51,.1); border: 1px solid rgba(255,204,51,.45); border-radius: 10px; font-size: 15px; color: #ffe9a8; }
+  .rules b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .go { margin-top: 20px; width: 100%; min-height: 62px; font: 800 22px "Helvetica Neue", Arial, sans-serif; letter-spacing: 1.5px; border: 0; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(90deg, #ffcc33, #ff8a3d 50%, #ff3ea5); color: #1a0730; box-shadow: 0 0 24px rgba(255,138,61,.55); }
+  .go:disabled { opacity: .45; }
+  .go.alt { background: transparent; color: var(--cyan); border: 2px solid var(--cyan); box-shadow: 0 0 16px rgba(41,230,255,.35); }
 
   /* Quiz */
-  .progress { height: 10px; background: #dfe6ee; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
-  .progress i { display: block; height: 100%; width: 0; background: var(--navy); transition: width .25s; }
+  #quiz { background: rgba(13,6,32,.88); border: 2px solid var(--pink); border-radius: 22px; padding: 22px;
+    box-shadow: 0 0 34px rgba(255,62,165,.35), inset 0 0 40px rgba(255,62,165,.08); }
+  .progress { height: 8px; background: var(--panel2); border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transition: width .25s; }
   .timer { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-  .timer .track { flex: 1; height: 18px; background: #dfe6ee; border-radius: 10px; overflow: hidden; }
-  .timer .track i { display: block; height: 100%; width: 100%; background: var(--good); border-radius: 10px; }
-  .timer .track i.low { background: var(--bad); }
-  .timer .secs { width: 2.2em; text-align: right; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--navy); }
-  .problem { text-align: center; font-size: clamp(56px, 12vw, 104px); font-weight: 800; color: var(--navy);
-    font-variant-numeric: tabular-nums; letter-spacing: 2px; margin: 4px 0 18px; white-space: nowrap; }
-  .problem .q { color: #9aa7b6; }
+  .timer .track { flex: 1; height: 16px; background: var(--panel2); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .timer .track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--cyan), var(--good)); box-shadow: 0 0 12px var(--good); }
+  .timer .track i.review { background: var(--mute); box-shadow: none; }
+  .timer .track i.low { background: var(--bad); box-shadow: 0 0 14px var(--bad); }
+  .timer .secs { width: 2.2em; text-align: right; font: 800 24px "Helvetica Neue", Arial, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .problem { text-align: center; font: 800 clamp(50px, 11vw, 96px)/1.1 "Helvetica Neue", Arial, sans-serif; color: #fff; letter-spacing: 1px;
+    margin: 8px 0 20px; white-space: nowrap; text-shadow: 0 0 18px rgba(41,230,255,.35); }
+  .problem .q { color: var(--pink); text-shadow: 0 0 10px rgba(255,62,165,.8); }
   .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .ans { min-height: clamp(84px, 16vh, 128px); font: inherit; font-size: clamp(40px, 7vw, 60px); font-weight: 800; border-radius: 18px;
-    border: 3px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums;
-    box-shadow: 0 4px 0 #cfd8e3; transition: transform .08s; position: relative; }
-  .ans:active { transform: translateY(2px); box-shadow: 0 2px 0 #cfd8e3; }
-  .ans .k { position: absolute; top: 8px; left: 12px; font-size: 13px; font-weight: 600; color: #9aa7b6; }
-  .ans.right { background: var(--good); border-color: var(--good); color: #fff; box-shadow: 0 4px 0 #13643a; }
-  .ans.wrong { background: var(--bad); border-color: var(--bad); color: #fff; box-shadow: 0 4px 0 #8e2a1f; }
-  .ans.dim { opacity: .4; }
-  .feedback { min-height: 72px; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 22px; }
+  .ans { min-height: clamp(84px, 15vh, 124px); font: 800 clamp(36px, 6.5vw, 56px) "Helvetica Neue", Arial, sans-serif; border-radius: 16px; cursor: pointer;
+    border: 2px solid var(--cyan); background: linear-gradient(180deg, #24144f, #170c33); color: #fff; position: relative;
+    box-shadow: 0 0 14px rgba(41,230,255,.35), inset 0 0 18px rgba(41,230,255,.1); transition: transform .08s, box-shadow .15s; }
+  .ans:hover { box-shadow: 0 0 22px rgba(41,230,255,.6), inset 0 0 18px rgba(41,230,255,.15); }
+  .ans:active { transform: scale(.98); }
+  .ans .k { position: absolute; top: 8px; left: 12px; font: 600 12px "Helvetica Neue", Arial, sans-serif; color: var(--mute); }
+  .ans.right { background: #0f3d2a; border-color: var(--good); color: #fff; box-shadow: 0 0 26px rgba(57,255,154,.75), inset 0 0 22px rgba(57,255,154,.25); }
+  .ans.wrong { background: #4a0f22; border-color: var(--bad); color: #fff; box-shadow: 0 0 26px rgba(255,77,109,.75), inset 0 0 22px rgba(255,77,109,.25); }
+  .ans.dim { opacity: .32; box-shadow: none; }
+  .ans.right .k, .ans.wrong .k { color: #fff; }
+  .feedback { min-height: 72px; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 22px; font-weight: 600; }
   .feedback.good { color: var(--good); font-weight: 800; }
-  .feedback.bad { color: var(--bad); }
-  .feedback.bad b { color: var(--ink); }
-  .feedback.late { color: #6b5a1a; }
-  .feedback.late b { color: var(--ink); }
-  .pts { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .next { min-height: 56px; padding: 0 28px; font: inherit; font-size: 20px; font-weight: 800; border: 0; border-radius: 12px;
-    background: var(--navy); color: #fff; cursor: pointer; }
-  .countdown { text-align: center; font-size: clamp(90px, 20vw, 160px); font-weight: 800; color: var(--navy); }
+  .feedback.bad { color: #ffb3c1; }
+  .feedback.bad b, .feedback.late b { color: #fff; }
+  .feedback.late { color: #ffe9a8; }
+  .pts { font: 800 30px "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  .feedback.good .pts { text-shadow: 0 0 12px rgba(57,255,154,.8); }
+  .feedback.bad .pts { color: var(--bad); text-shadow: 0 0 12px rgba(255,77,109,.8); }
+  .feedback.late .pts { color: var(--gold); }
+  .next { min-height: 56px; padding: 0 28px; font: 800 18px "Helvetica Neue", Arial, sans-serif; border: 2px solid var(--cyan); border-radius: 12px;
+    background: transparent; color: var(--cyan); cursor: pointer; box-shadow: 0 0 14px rgba(41,230,255,.4); }
+  .countdown { text-align: center; font: 800 clamp(100px, 22vw, 180px)/1.2 "Helvetica Neue", Arial, sans-serif; color: var(--gold);
+    text-shadow: 0 0 18px rgba(255,204,51,.9), 0 0 50px rgba(255,62,165,.6); animation: pop .7s ease-out; }
+  @keyframes pop { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); } }
 
   /* Results */
-  .big { font-size: 64px; font-weight: 800; color: var(--navy); margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .big { font: 800 60px/1.1 "Helvetica Neue", Arial, sans-serif; color: var(--gold); margin: 6px 0; font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 16px rgba(255,204,51,.6); }
   .breakdown { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 14px; }
-  .breakdown span { padding: 8px 12px; border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .breakdown .r { background: #e3f4ea; color: #145c33; }
-  .breakdown .w { background: #fdecea; color: #7a1f15; }
-  .breakdown .t { background: #fff3d1; color: #6b5a1a; }
-  .best { color: #4a5562; margin: 0 0 12px; }
+  .breakdown span { padding: 8px 12px; border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid; }
+  .breakdown .r { color: var(--good); border-color: rgba(57,255,154,.5); background: rgba(57,255,154,.08); }
+  .breakdown .w { color: #ff8fa3; border-color: rgba(255,77,109,.5); background: rgba(255,77,109,.08); }
+  .breakdown .t { color: var(--gold); border-color: rgba(255,204,51,.5); background: rgba(255,204,51,.08); }
+  .best { color: var(--mute); margin: 0 0 12px; }
   .best.new { color: var(--good); font-weight: 800; }
+  #resMissedWrap > b { color: var(--cyan); }
   .missed { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
-  .missed li { background: #fdecea; color: #7a1f15; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .report { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; }
-  .report h3 { margin: 0 0 4px; font-size: 19px; }
-  .report .sum { margin: 0 0 12px; color: #4a5562; font-size: 15px; }
-  .chart { display: flex; align-items: flex-end; gap: 6px; height: 190px; border-bottom: 2px solid #c9d2dc; }
-  .chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; }
-  .chart .n { text-align: center; font-size: 13px; font-weight: 700; color: #4a5562; font-variant-numeric: tabular-nums; min-height: 18px; }
-  .chart .seg { border-radius: 4px 4px 0 0; }
-  .chart .seg + .seg { border-radius: 0; }
-  .seg.r, .key i.r { background: var(--good); }
-  .seg.w, .key i.w { background: var(--bad); }
-  .seg.t, .key i.t { background: #e0b43c; }
-  .xl { display: flex; gap: 6px; margin-top: 4px; }
-  .xl span { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: #4a5562; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .xcap { text-align: center; font-size: 13px; color: #4a5562; margin-top: 2px; }
-  .key { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 14px; color: #4a5562; }
-  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-  table.log { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
-  .log th { text-align: left; font-size: 13px; color: #4a5562; font-weight: 600; padding: 6px 8px; border-bottom: 2px solid #c9d2dc; }
-  .log td { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  .log td.num, .log th.num { text-align: right; }
-  .log tr.r td:last-child { color: var(--good); font-weight: 700; }
-  .log tr.w { background: #fdf1ef; } .log tr.w td:last-child { color: var(--bad); font-weight: 700; }
-  .log tr.t { background: #fff8e3; } .log tr.t td:last-child { color: #6b5a1a; font-weight: 700; }
-  .log s { color: var(--bad); }
-  @media (max-width: 520px) { table.log { font-size: 14px; } .log td, .log th { padding: 6px 4px; } .xl { gap: 3px; } .chart { gap: 3px; } .xl span { font-size: 9px; white-space: normal; line-height: 1.15; } }
+  .missed li { background: rgba(255,77,109,.12); border: 1px solid rgba(255,77,109,.5); color: #ffd0d9; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
   .row .go { flex: 1; min-width: 200px; }
-  .go.alt { background: var(--navy); color: #fff; }
+  .report { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .report h3 { margin: 0 0 4px; font: 800 17px "Helvetica Neue", Arial, sans-serif; letter-spacing: 1px; color: var(--cyan); }
+  .report .sum { margin: 0 0 12px; color: var(--mute); font-size: 15px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 190px; border-bottom: 2px solid var(--line); }
+  .chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; }
+  .chart .n { text-align: center; font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; min-height: 18px; }
+  .chart .seg { border-radius: 4px 4px 0 0; }
+  .chart .seg + .seg { border-radius: 0; }
+  .seg.r, .key i.r { background: var(--good); box-shadow: 0 0 8px rgba(57,255,154,.5); }
+  .seg.w, .key i.w { background: var(--bad); box-shadow: 0 0 8px rgba(255,77,109,.5); }
+  .seg.t, .key i.t { background: var(--gold); }
+  .xl { display: flex; gap: 6px; margin-top: 4px; }
+  .xl span { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .xcap { text-align: center; font-size: 13px; color: var(--mute); margin-top: 2px; }
+  .key { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 14px; color: var(--mute); }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  table.log { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .log th { text-align: left; font-size: 13px; color: var(--cyan); font-weight: 700; padding: 6px 8px; border-bottom: 2px solid var(--line); }
+  .log td { padding: 7px 8px; border-bottom: 1px solid rgba(59,42,110,.7); white-space: nowrap; }
+  .log td.num, .log th.num { text-align: right; }
+  .log tr.r td:last-child { color: var(--good); font-weight: 700; }
+  .log tr.w { background: rgba(255,77,109,.1); } .log tr.w td:last-child { color: #ff8fa3; font-weight: 700; }
+  .log tr.t { background: rgba(255,204,51,.08); } .log tr.t td:last-child { color: var(--gold); font-weight: 700; }
+  .log s { color: #ff8fa3; }
+  @media (max-width: 520px) { table.log { font-size: 14px; } .log td, .log th { padding: 6px 4px; } .xl, .chart { gap: 3px; } .xl span { font-size: 9px; white-space: normal; line-height: 1.15; } }
 </style>
 </head>
 <body>
+  <div class="scene" aria-hidden="true">
+    <div class="sky">
+      <svg class="sun" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffe066"/><stop offset=".45" stop-color="#ff9a3c"/><stop offset=".9" stop-color="#ff3ea5"/>
+          </linearGradient>
+          <mask id="sunCuts"><rect width="200" height="200" fill="#fff"/>
+            <rect y="104" width="200" height="3" fill="#000"/><rect y="116" width="200" height="4" fill="#000"/>
+            <rect y="128" width="200" height="5" fill="#000"/><rect y="140" width="200" height="6" fill="#000"/>
+            <rect y="152" width="200" height="7" fill="#000"/><rect y="165" width="200" height="8" fill="#000"/>
+            <rect y="178" width="200" height="9" fill="#000"/>
+          </mask>
+        </defs>
+        <circle cx="100" cy="100" r="100" fill="url(#sunGrad)" mask="url(#sunCuts)"/>
+      </svg>
+    </div>
+    <div class="horizon"></div>
+    <div class="floor"></div>
+  </div>
   <header>
     <a href="./">← All worksheets</a>
     <h1>Math Facts Quiz</h1>
     <span class="stat hidden" id="stat"></span>
+    <div class="toggles"><button class="tog" id="musicBtn"></button><button class="tog" id="sfxBtn"></button></div>
   </header>
 
   <main>
@@ -214,8 +270,135 @@
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const GAME_LEN = 20, PTS_RIGHT = 1, PTS_WRONG = -2, PTS_TIMEOUT = 0;
 
+  // ---------- Sound: everything is synthesized with Web Audio, no audio files ----------
+  const Sound = (() => {
+    let ctx = null, master, musicBus, sfxBus, noiseBuf, timerId = 0, nextTime = 0, step = 0, playing = false;
+    const prefs = { music: true, sfx: true };
+    try { Object.assign(prefs, JSON.parse(localStorage.getItem("factsQuizRetroSound") || "{}")); } catch (e) {}
+    const savePrefs = () => { try { localStorage.setItem("factsQuizRetroSound", JSON.stringify(prefs)); } catch (e) {} };
+    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+    function init() {                       // must run inside a tap or click
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        ctx = new AC();
+        master = ctx.createGain(); master.gain.value = 0.9;
+        const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+        master.connect(comp); comp.connect(ctx.destination);
+        musicBus = ctx.createGain(); musicBus.gain.value = prefs.music ? 0.16 : 0; musicBus.connect(master);
+        sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sfx ? 0.5 : 0; sfxBus.connect(master);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return true;
+    }
+
+    // One oscillator note with a simple envelope, optionally through a low-pass filter.
+    function tone(dest, { type = "square", f, f2, t, dur, vol = 0.3, a = 0.005, r = 0.08, cutoff, detune = 0 }) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = detune;
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a);
+      g.gain.setValueAtTime(vol, t + Math.max(a, dur - r)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      let node = o;
+      if (cutoff) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cutoff; lp.Q.value = 2; o.connect(lp); node = lp; }
+      node.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function noise(dest, { t, dur, vol, type = "highpass", freq = 7000 }) {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + 0.02);
+    }
+
+    // ---- Sound effects ----
+    const sfx = fn => () => { if (ctx && prefs.sfx) fn(ctx.currentTime + 0.01); };
+    const correct = sfx(t => {                                   // bright "ding-ding" up a fifth, with sparkle
+      tone(sfxBus, { type: "square", f: mtof(84), t, dur: 0.09, vol: 0.22, cutoff: 5000 });
+      tone(sfxBus, { type: "square", f: mtof(91), t: t + 0.08, dur: 0.22, vol: 0.22, cutoff: 5000 });
+      tone(sfxBus, { type: "triangle", f: mtof(103), t: t + 0.08, dur: 0.3, vol: 0.12 });
+    });
+    const wrong = sfx(t => {                                     // game-show buzzer
+      tone(sfxBus, { type: "sawtooth", f: 150, f2: 110, t, dur: 0.45, vol: 0.3, cutoff: 900 });
+      tone(sfxBus, { type: "sawtooth", f: 156, f2: 113, t, dur: 0.45, vol: 0.3, cutoff: 900 });
+    });
+    const timeout = sfx(t => {                                   // sad slide down
+      tone(sfxBus, { type: "triangle", f: 660, f2: 180, t, dur: 0.55, vol: 0.3 });
+      tone(sfxBus, { type: "square", f: 330, f2: 90, t, dur: 0.55, vol: 0.08, cutoff: 1500 });
+    });
+    const beep = go => sfx(t => {                                // countdown: 3 short beeps, then a long high GO
+      tone(sfxBus, { type: "square", f: go ? mtof(88) : mtof(76), t, dur: go ? 0.45 : 0.16, vol: 0.25, cutoff: 4000 });
+      if (go) tone(sfxBus, { type: "sawtooth", f: mtof(76), t, dur: 0.45, vol: 0.12, cutoff: 3000 });
+    })();
+    const fanfare = sfx(t => {                                   // end-of-game "ta-da"
+      [72, 76, 79, 84].forEach((m, i) => tone(sfxBus, { type: "square", f: mtof(m), t: t + i * 0.11, dur: i === 3 ? 0.6 : 0.14, vol: 0.18, cutoff: 4500 }));
+      tone(sfxBus, { type: "sawtooth", f: mtof(60), t: t + 0.33, dur: 0.6, vol: 0.12, cutoff: 1800 });
+    });
+
+    // ---- Background music: an A-minor synthwave loop, i–VI–III–VII (Am, F, C, G), 112 BPM ----
+    const BPM = 112, S16 = 60 / BPM / 4;
+    const chords = [
+      { bass: 45, pad: [57, 60, 64] },   // Am
+      { bass: 41, pad: [57, 60, 65] },   // F
+      { bass: 48, pad: [55, 60, 64] },   // C
+      { bass: 43, pad: [55, 59, 62] },   // G
+    ];
+    const arpOrder = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 2, 3];
+    function scheduleStep(s, t) {
+      const bar = Math.floor(s / 16) % 4, i = s % 16, c = chords[bar];
+      // Drums: four-on-the-floor kick, snare on 2 and 4, eighth-note hats
+      if (i % 4 === 0) tone(musicBus, { type: "sine", f: 140, f2: 45, t, dur: 0.22, vol: 0.9, a: 0.002, r: 0.15 });
+      if (i === 4 || i === 12) { noise(musicBus, { t, dur: 0.18, vol: 0.45, type: "bandpass", freq: 1800 }); tone(musicBus, { type: "triangle", f: 190, f2: 140, t, dur: 0.1, vol: 0.25 }); }
+      if (i % 2 === 0) noise(musicBus, { t, dur: 0.04, vol: i % 4 === 2 ? 0.16 : 0.08 });
+      // Bass: pulsing eighths, root and octave
+      if (i % 2 === 0) tone(musicBus, { type: "sawtooth", f: mtof(c.bass + (i % 4 === 2 ? 12 : 0)), t, dur: S16 * 1.8, vol: 0.35, cutoff: 700, a: 0.005, r: 0.06 });
+      // Pad: one long detuned chord per bar
+      if (i === 0) for (const m of c.pad) for (const dt of [-8, 8])
+        tone(musicBus, { type: "sawtooth", f: mtof(m), t, dur: S16 * 16, vol: 0.05, a: 0.35, r: 0.5, cutoff: 1400, detune: dt });
+      // Lead arpeggio: chord tones climbing, sixteenths
+      const tones = [...c.pad.map(m => m + 12), c.pad[0] + 24, c.pad[1] + 24];
+      tone(musicBus, { type: "square", f: mtof(tones[arpOrder[i]]), t, dur: S16 * 0.9, vol: 0.07, cutoff: 3200, a: 0.003, r: 0.05 });
+      // Little game-show sting on the last beat of every 4 bars
+      if (bar === 3 && i === 14) tone(musicBus, { type: "square", f: mtof(81), t, dur: S16 * 2, vol: 0.08, cutoff: 3500 });
+    }
+    function pump() {
+      while (nextTime < ctx.currentTime + 0.15) { scheduleStep(step, nextTime); step++; nextTime += S16; }
+    }
+    function startMusic() {
+      if (!ctx || playing) return;
+      playing = true; step = 0; nextTime = ctx.currentTime + 0.1;
+      pump(); timerId = setInterval(pump, 30);
+    }
+    function stopMusic() { playing = false; clearInterval(timerId); }
+
+    function setMusic(on) { prefs.music = on; savePrefs(); if (ctx) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.05); }
+    function setSfx(on) { prefs.sfx = on; savePrefs(); if (ctx) sfxBus.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.02); }
+
+    return { init, correct, wrong, timeout, beep, fanfare, startMusic, stopMusic, setMusic, setSfx, prefs };
+  })();
+
+  // Sound toggles in the header
+  function paintToggles() {
+    $("musicBtn").setAttribute("aria-pressed", String(Sound.prefs.music));
+    $("musicBtn").textContent = Sound.prefs.music ? "Music on" : "Music off";
+    $("sfxBtn").setAttribute("aria-pressed", String(Sound.prefs.sfx));
+    $("sfxBtn").textContent = Sound.prefs.sfx ? "Sounds on" : "Sounds off";
+  }
+  paintToggles();
+  $("musicBtn").addEventListener("click", () => {
+    Sound.init(); Sound.setMusic(!Sound.prefs.music);
+    if (Sound.prefs.music) Sound.startMusic();
+    paintToggles();
+  });
+  $("sfxBtn").addEventListener("click", () => { Sound.init(); Sound.setSfx(!Sound.prefs.sfx); paintToggles(); });
+  // Pause the music when the app is in the background
+  document.addEventListener("visibilitychange", () => { if (document.hidden) Sound.stopMusic(); else if (Sound.prefs.music) Sound.startMusic(); });
+
+
   // ---------- Settings ----------
-  const state = { mode: "practice", type: "mul", tables: new Set([2, 3, 4, 5, 6, 7, 8, 9]), len: 20, secs: 5 };
+  const state = { mode: "game", type: "mul", tables: new Set([2, 3, 4, 5, 6, 7, 8, 9]), len: 20, secs: 5 };
   try {
     const saved = JSON.parse(localStorage.getItem("factsQuizSettings") || "null");
     if (saved) Object.assign(state, saved, { tables: new Set(saved.tables || [...state.tables]) });
@@ -307,6 +490,7 @@
 
   function startRound(facts, isTimed) {
     stopTimer(); clearTimeout(advanceId); token++;
+    Sound.init(); if (Sound.prefs.music) Sound.startMusic();
     round = facts; idx = 0; timed = isTimed;
     nRight = nWrong = nLate = points = 0; missed = []; log = [];
     $("timer").classList.toggle("hidden", !timed);
@@ -323,8 +507,9 @@
     let n = 3;
     const step = () => {
       if (tk !== token) return;
-      if (n === 0) { $("countdown").classList.add("hidden"); $("play").classList.remove("hidden"); ask(); return; }
-      $("countdown").textContent = n--; setTimeout(step, 700);
+      if (n === 0) { Sound.beep(true); $("countdown").classList.add("hidden"); $("play").classList.remove("hidden"); ask(); return; }
+      const el = $("countdown"); el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+      Sound.beep(false); el.textContent = n--; setTimeout(step, 700);
     };
     step();
   }
@@ -344,6 +529,7 @@
     $("bar").style.width = (idx / round.length * 100) + "%";
     updateStat();
     qStart = performance.now();
+    $("tbar").classList.remove("review"); $("tbar").style.transition = "none";
     if (timed) startTimer(token);
   }
 
@@ -363,6 +549,14 @@
     rafId = requestAnimationFrame(tick);
   }
   function stopTimer() { cancelAnimationFrame(rafId); }
+  // After a wrong answer the bar refills and drains while the right answer stays on screen.
+  function reviewBar(ms) {
+    const b = $("tbar");
+    b.classList.remove("low"); b.classList.add("review"); b.style.transition = "none"; b.style.width = "100%";
+    void b.offsetWidth;
+    b.style.transition = `width ${ms}ms linear`; b.style.width = "0%";
+    $("tsecs").textContent = "";
+  }
 
   function reveal(chosen) {
     const right = answerOf(round[idx]);
@@ -384,7 +578,7 @@
     const f = round[idx];
     nLate++; points += PTS_TIMEOUT; missed.push(f);
     log.push({ f, given: null, res: "t", ms: state.secs * 1000 });
-    reveal(null);
+    reveal(null); Sound.timeout();
     $("feedback").className = "feedback late";
     $("feedback").innerHTML = `<span class="pts">0</span><span>Time's up! ${helpText(f)}</span>`;
     updateStat(); advanceAfter(1800);
@@ -398,17 +592,18 @@
     log.push({ f, given: +btn.dataset.v, res: isRight ? "r" : "w", ms });
     reveal(btn);
     if (isRight) {
-      nRight++; points += timed ? PTS_RIGHT : 0;
+      nRight++; points += timed ? PTS_RIGHT : 0; Sound.correct();
       $("feedback").className = "feedback good";
       $("feedback").innerHTML = timed ? `<span class="pts">+1</span><span>${pick(["Correct!", "Great job!", "Nice!"])}</span>`
                                       : pick(["Correct!", "Great job!", "You got it!", "Nice!"]);
       updateStat(); advanceAfter(timed ? 650 : 900);
     } else {
-      nWrong++; points += timed ? PTS_WRONG : 0; missed.push(f);
+      nWrong++; points += timed ? PTS_WRONG : 0; missed.push(f); Sound.wrong();
       $("feedback").className = "feedback bad";
       if (timed) {
-        $("feedback").innerHTML = `<span class="pts">−2</span><span>${helpText(f)}</span>`;
-        updateStat(); advanceAfter(1800);
+        $("feedback").innerHTML = `<span class="pts">−2</span><span>${helpText(f)}</span><button class="next" id="nextBtn">Next →</button>`;
+        $("nextBtn").addEventListener("click", next);   // skip the rest of the review
+        updateStat(); reviewBar(state.secs * 1000); advanceAfter(state.secs * 1000);   // review as long as the timer
       } else {
         $("feedback").innerHTML = `<span>${helpText(f)}</span><button class="next" id="nextBtn">Next →</button>`;
         $("nextBtn").addEventListener("click", next);
@@ -459,6 +654,7 @@
     $("againBtn").textContent = timed ? "Play again" : "New round";
     $("resMissed").innerHTML = uniq.map(f => `<li>${factText(f)}</li>`).join("");
     $("report").innerHTML = reportHTML();
+    Sound.fanfare();
     show("results");
   }
 
