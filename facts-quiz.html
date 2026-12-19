@@ -83,6 +83,15 @@
     margin: 8px 0 20px; white-space: nowrap; text-shadow: 0 0 18px rgba(41,230,255,.35); }
   .problem .q { color: var(--pink); text-shadow: 0 0 10px rgba(255,62,165,.8); }
   .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  /* Steady screen while playing: no page drag or bounce, no double-tap zoom, no text selection on long press */
+  html, body { overscroll-behavior: none; }
+  button, .chip, .tog { touch-action: manipulation; }
+  body.playing { position: fixed; inset: 0; width: 100%; overflow: hidden; }
+  body.playing main { overflow: hidden; }
+  .feedback { flex-wrap: wrap; }
+  @media (max-width: 520px) { body.playing main { padding: 10px; } .feedback { font-size: 16px; gap: 6px 12px; margin-top: 10px; } .feedback .pts { font-size: 22px; } .next { min-height: 44px; padding: 0 20px; font-size: 16px; } }
+  @media (max-height: 640px) { #quiz { padding: 12px; } .progress { margin-bottom: 6px; } .problem { font-size: 40px; margin: 0 0 8px; } .answers { gap: 10px; } .ans { min-height: 62px; font-size: 32px; } .feedback { margin-top: 10px; font-size: 18px; min-height: 56px; } .next { min-height: 46px; } }
+  #quiz, #quiz * { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .ans { min-height: clamp(84px, 15vh, 124px); font: 800 clamp(36px, 6.5vw, 56px) "Helvetica Neue", Arial, sans-serif; border-radius: 16px; cursor: pointer;
     border: 2px solid var(--cyan); background: linear-gradient(180deg, #24144f, #170c33); color: #fff; position: relative;
     box-shadow: 0 0 14px rgba(41,230,255,.35), inset 0 0 18px rgba(41,230,255,.1); transition: transform .08s, box-shadow .15s; }
@@ -315,7 +324,15 @@
     //    that; older iOS gets the same effect from a silent looping <audio> element started on the first tap.
     //  - An alarm, call or Siri "interrupts" the audio, and Safari may not restart it by itself. So every tap checks
     //    the audio and restarts it, and if it can't be restarted, builds a fresh one on the next tap.
-    let keepAlive = null, needsRebuild = false;
+    //  - After switching apps, iOS can leave the audio saying "running" while it plays nothing. So the first tap after
+    //    coming back always builds fresh audio, and a watchdog notices when the audio clock has stopped moving.
+    let keepAlive = null, needsRebuild = false, lastClock = -1;
+    function markStale() { needsRebuild = true; }
+    setInterval(() => {
+      if (!ctx || document.hidden) { lastClock = -1; return; }
+      if (ctx.state === "running" && lastClock >= 0 && ctx.currentTime === lastClock) needsRebuild = true;
+      lastClock = ctx.currentTime;
+    }, 1000);
     function silentWavUrl() {
       const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
       const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -353,8 +370,8 @@
     function wake(fromTap = true) {
       if (!ctx) return;
       if (keepAlive && keepAlive.paused && fromTap) keepAlive.play().catch(() => {});
-      if (ctx.state === "running") { needsRebuild = false; return; }
       if (fromTap && (needsRebuild || ctx.state === "closed")) { rebuild(); return; }
+      if (ctx.state === "running") return;
       ctx.resume().catch(() => {});
       if (fromTap) setTimeout(() => { if (ctx && ctx.state !== "running" && !document.hidden) needsRebuild = true; }, 500);
     }
@@ -450,7 +467,7 @@
     function setMusic(on) { prefs.music = on; savePrefs(); if (ctx) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.05); }
     function setSfx(on) { prefs.sfx = on; savePrefs(); if (ctx) sfxBus.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.02); }
 
-    return { init, wake, correct, wrong, timeout, beep, fanfare, startMusic, stopMusic, setMusic, setSfx, prefs };
+    return { init, wake, markStale, correct, wrong, timeout, beep, fanfare, startMusic, stopMusic, setMusic, setSfx, prefs };
   })();
 
   // Sound toggles in the header
@@ -469,12 +486,13 @@
   $("sfxBtn").addEventListener("click", () => { Sound.init(); Sound.setSfx(!Sound.prefs.sfx); paintToggles(); });
   // Pause the music when the app is in the background
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { Sound.stopMusic(); return; }
+    if (document.hidden) { Sound.stopMusic(); Sound.markStale(); return; }
     Sound.wake(false);
     if (Sound.prefs.music && $("setup").classList.contains("hidden")) Sound.startMusic();
   });
   // Any tap or key press brings sound back after an alarm or call
   for (const ev of ["pointerdown", "touchend", "keydown"]) document.addEventListener(ev, () => Sound.wake(true), true);
+  window.addEventListener("pageshow", e => { if (e.persisted) Sound.markStale(); });
 
 
   // ---------- Settings ----------
@@ -905,6 +923,8 @@
   }
 
   function show(id) {
+    document.body.classList.toggle("playing", id === "quiz");
+    if (id !== "quiz") window.scrollTo(0, 0);
     if (id === "setup") paintRatings();
     for (const s of ["setup", "quiz", "results"]) $(s).classList.toggle("hidden", s !== id);
     $("stat").classList.toggle("hidden", id !== "quiz");
@@ -916,6 +936,13 @@
   $("redoBtn").addEventListener("click", () => {
     const uniq = [...new Map(missed.map(f => [factText(f), f])).values()];
     startRound(shuffle(uniq.concat(uniq)), false);          // each missed fact twice, no timer
+  });
+  // Answer as soon as the finger touches the button, so a tiny slide can't turn the tap into a drag.
+  // The click listener stays for keyboards and screen readers; a second event for the same tap is ignored.
+  $("answers").addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    const b = e.target.closest(".ans"); if (!b) return;
+    e.preventDefault(); choose(b);
   });
   $("answers").addEventListener("click", e => choose(e.target.closest(".ans")));
   document.addEventListener("keydown", e => {
