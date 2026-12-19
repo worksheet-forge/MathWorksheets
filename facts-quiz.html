@@ -310,20 +310,60 @@
     const savePrefs = () => { try { localStorage.setItem("factsQuizRetroSound", JSON.stringify(prefs)); } catch (e) {} };
     const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
+    // iPhone/iPad notes:
+    //  - The silent switch mutes Web Audio unless the page plays as "media". Safari 17+ has navigator.audioSession for
+    //    that; older iOS gets the same effect from a silent looping <audio> element started on the first tap.
+    //  - An alarm, call or Siri "interrupts" the audio, and Safari may not restart it by itself. So every tap checks
+    //    the audio and restarts it, and if it can't be restarted, builds a fresh one on the next tap.
+    let keepAlive = null, needsRebuild = false;
+    function silentWavUrl() {
+      const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+      const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+      v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    }
+    function build() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.9;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+      master.connect(comp); comp.connect(ctx.destination);
+      musicBus = ctx.createGain(); musicBus.gain.value = prefs.music ? 0.16 : 0; musicBus.connect(master);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sfx ? 0.5 : 0; sfxBus.connect(master);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      ctx.onstatechange = () => { if (ctx && ctx.state !== "running" && !document.hidden) setTimeout(() => wake(false), 300); };
+      return true;
+    }
+    function rebuild() {
+      const wasPlaying = playing;
+      stopMusic();
+      try { if (ctx.state !== "closed") ctx.close().catch(() => {}); } catch (e) {}
+      ctx = null; needsRebuild = false;
+      if (!build()) return;
+      ctx.resume().catch(() => {});
+      if (wasPlaying) startMusic();
+    }
+    // Restart audio that an alarm, call or the app switcher stopped. fromTap: called inside a tap or key press.
+    function wake(fromTap = true) {
+      if (!ctx) return;
+      if (keepAlive && keepAlive.paused && fromTap) keepAlive.play().catch(() => {});
+      if (ctx.state === "running") { needsRebuild = false; return; }
+      if (fromTap && (needsRebuild || ctx.state === "closed")) { rebuild(); return; }
+      ctx.resume().catch(() => {});
+      if (fromTap) setTimeout(() => { if (ctx && ctx.state !== "running" && !document.hidden) needsRebuild = true; }, 500);
+    }
     function init() {                       // must run inside a tap or click
-      if (!ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return false;
-        ctx = new AC();
-        master = ctx.createGain(); master.gain.value = 0.9;
-        const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-        master.connect(comp); comp.connect(ctx.destination);
-        musicBus = ctx.createGain(); musicBus.gain.value = prefs.music ? 0.16 : 0; musicBus.connect(master);
-        sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sfx ? 0.5 : 0; sfxBus.connect(master);
-        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      if (!ctx && !build()) return false;
+      if (!navigator.audioSession && !keepAlive) {
+        try { keepAlive = new Audio(silentWavUrl()); keepAlive.loop = true; keepAlive.setAttribute("playsinline", ""); } catch (e) {}
       }
-      if (ctx.state === "suspended") ctx.resume();
+      wake(true);
       return true;
     }
 
@@ -396,6 +436,8 @@
       if (bar === 3 && i === 14) tone(musicBus, { type: "square", f: mtof(81), t, dur: S16 * 2, vol: 0.08, cutoff: 3500 });
     }
     function pump() {
+      if (!ctx || ctx.state !== "running") return;
+      if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
       while (nextTime < ctx.currentTime + 0.15) { scheduleStep(step, nextTime); step++; nextTime += S16; }
     }
     function startMusic() {
@@ -408,7 +450,7 @@
     function setMusic(on) { prefs.music = on; savePrefs(); if (ctx) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.05); }
     function setSfx(on) { prefs.sfx = on; savePrefs(); if (ctx) sfxBus.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.02); }
 
-    return { init, correct, wrong, timeout, beep, fanfare, startMusic, stopMusic, setMusic, setSfx, prefs };
+    return { init, wake, correct, wrong, timeout, beep, fanfare, startMusic, stopMusic, setMusic, setSfx, prefs };
   })();
 
   // Sound toggles in the header
@@ -426,7 +468,13 @@
   });
   $("sfxBtn").addEventListener("click", () => { Sound.init(); Sound.setSfx(!Sound.prefs.sfx); paintToggles(); });
   // Pause the music when the app is in the background
-  document.addEventListener("visibilitychange", () => { if (document.hidden) Sound.stopMusic(); else if (Sound.prefs.music) Sound.startMusic(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { Sound.stopMusic(); return; }
+    Sound.wake(false);
+    if (Sound.prefs.music && $("setup").classList.contains("hidden")) Sound.startMusic();
+  });
+  // Any tap or key press brings sound back after an alarm or call
+  for (const ev of ["pointerdown", "touchend", "keydown"]) document.addEventListener(ev, () => Sound.wake(true), true);
 
 
   // ---------- Settings ----------
