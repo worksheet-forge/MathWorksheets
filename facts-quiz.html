@@ -763,7 +763,7 @@
     if (e.res === "t") return 0.1;
     return 0.6 + 0.4 * Math.min(1, Math.max(0, (5 - e.ms / 1000) / 4.5));
   }
-  // A rating appears after RUNS_TO_RATE full runs that include that operation. Until then it is worked out but hidden.
+  // The rating number shows from the first run. The rank (Bronze, Silver...) appears after RUNS_TO_RATE full runs.
   const RUNS_TO_RATE = 5;
   const runsOf = p => p.runs ?? Math.min(RUNS_TO_RATE, Math.floor((p.n || 0) / 20));   // older saves: 20 questions = 1 run
   const isRated = p => runsOf(p) >= RUNS_TO_RATE;
@@ -800,12 +800,16 @@
     $("ratings").innerHTML = [["mul", "× Multiplication"], ["div", "÷ Division"]].map(([op, name]) => {
       const p = all[op];
       const runs = p ? runsOf(p) : 0;
-      if (!p || runs < RUNS_TO_RATE) {
-        const left = RUNS_TO_RATE - runs;
-        return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier">Unrated</span></div>
-          <div class="left">Rating in ${left} more run${left === 1 ? "" : "s"}</div>
+      if (!p) return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier">Unranked</span></div>
+          <div class="none">No rating yet. Play a round to get one!</div>
+          <div class="dots">${Array.from({ length: RUNS_TO_RATE }, () => "<i></i>").join("")}</div>
+          <div class="meta">Rank after ${RUNS_TO_RATE} full runs with ${op === "mul" ? "×" : "÷"} facts.</div></div>`;
+      if (runs < RUNS_TO_RATE) {
+        const left = RUNS_TO_RATE - runs, r = Math.round(p.r);
+        return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier">Unranked</span></div>
+          <div class="num">${r}${p.last ? `<small class="${p.last > 0 ? "up" : "down"}">${sign(p.last)}</small>` : ""}</div>
           <div class="dots">${Array.from({ length: RUNS_TO_RATE }, (_, i) => `<i class="${i < runs ? "on" : ""}"></i>`).join("")}</div>
-          <div class="meta">A run is one full round with ${op === "mul" ? "×" : "÷"} facts in it.</div></div>`;
+          <div class="meta">Rank in ${left} more run${left === 1 ? "" : "s"}</div></div>`;
       }
       const r = Math.round(p.r), t = tierOf(r);
       return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier" style="--tc:${t[2]}">${t[1]}</span></div>
@@ -818,7 +822,7 @@
   $("resetRatings").addEventListener("click", () => {
     const b = $("resetRatings");
     if (b.dataset.armed !== "true") {
-      b.dataset.armed = "true"; b.textContent = "Tap again to reset both ratings";
+      b.dataset.armed = "true"; b.textContent = "Tap again to reset both ratings and ranks";
       clearTimeout(resetTimer);
       resetTimer = setTimeout(() => { b.dataset.armed = "false"; b.textContent = "Reset ratings"; }, 4000);
       return;
@@ -923,11 +927,12 @@
     const changes = updateRatings();
     $("resRate").innerHTML = Object.entries(changes).map(([op, c]) => {
       const r = Math.round(c.after), t = tierOf(r), label = op === "mul" ? "× rating" : "÷ rating";
+      const change = `<b class="${c.delta > 0 ? "up" : c.delta < 0 ? "down" : ""}">(${sign(c.delta)})</b>`;
       if (!c.rated) {
         const left = RUNS_TO_RATE - c.runs;
-        return `<span>${label}: ${left} more run${left === 1 ? "" : "s"} to get a rating</span>`;
+        return `<span>${label} ${r} ${change} · rank in ${left} more run${left === 1 ? "" : "s"}</span>`;
       }
-      if (!c.wasRated) return `<span class="unlock">${label} unlocked: ${r} · ${t[1]}!</span>`;
+      if (!c.wasRated) return `<span class="unlock">${label} ${r} ${change} · rank unlocked: ${t[1]}!</span>`;
       return `<span>${label} ${r} <b class="${c.delta > 0 ? "up" : c.delta < 0 ? "down" : ""}">(${sign(c.delta)})</b> · ${t[1]}</span>`;
     }).join("");
     $("resMissedWrap").classList.toggle("hidden", uniq.length === 0);
