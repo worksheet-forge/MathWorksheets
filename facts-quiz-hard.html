@@ -499,31 +499,48 @@
       tone(sfxBus, { type: "sawtooth", f: mtof(60), t: t + 0.33, dur: 0.6, vol: 0.12, cutoff: 1800 });
     });
 
-    // ---- Background music: an A-minor synthwave loop, i–VI–III–VII (Am, F, C, G), 112 BPM ----
-    const BPM = 112, S16 = 60 / BPM / 4;
+    // ---- Background music (hard mode): a darker, heavier D-minor loop, i–VI–iv–V (Dm, B♭, Gm, A), 100 BPM ----
+    // Half-time drums, a growling 16th-note bass, low brass stabs, a creeping half-step motif and a tritone hit
+    // at the end of every 4 bars. The bass and stabs run through a little distortion ("grit").
+    const BPM = 100, S16 = 60 / BPM / 4;
     const chords = [
-      { bass: 45, pad: [57, 60, 64] },   // Am
-      { bass: 41, pad: [57, 60, 65] },   // F
-      { bass: 48, pad: [55, 60, 64] },   // C
-      { bass: 43, pad: [55, 59, 62] },   // G
+      { bass: 38, pad: [50, 53, 57] },   // Dm
+      { bass: 34, pad: [50, 53, 58] },   // B♭
+      { bass: 31, pad: [50, 55, 58] },   // Gm
+      { bass: 33, pad: [49, 52, 57] },   // A (C♯ pulls back to D)
     ];
-    const arpOrder = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 2, 3];
+    const bassRhythm = [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1];      // galloping 16ths
+    const motif = { 0: 62, 3: 63, 6: 62, 10: 61 };                            // D – E♭ – D – C♯, creeping
+    let grit = null;
+    function gritBus() {
+      if (grit && grit.context === ctx) return grit;
+      grit = ctx.createWaveShaper();
+      const n = 1024, curve = new Float32Array(n);
+      for (let k = 0; k < n; k++) { const x = k / (n - 1) * 2 - 1; curve[k] = Math.tanh(x * 3.2) * 0.8; }
+      grit.curve = curve; grit.oversample = "2x"; grit.connect(musicBus);
+      return grit;
+    }
     function scheduleStep(s, t) {
-      const bar = Math.floor(s / 16) % 4, i = s % 16, c = chords[bar];
-      // Drums: four-on-the-floor kick, snare on 2 and 4, eighth-note hats
-      if (i % 4 === 0) tone(musicBus, { type: "sine", f: 140, f2: 45, t, dur: 0.22, vol: 0.9, a: 0.002, r: 0.15 });
-      if (i === 4 || i === 12) { noise(musicBus, { t, dur: 0.18, vol: 0.45, type: "bandpass", freq: 1800 }); tone(musicBus, { type: "triangle", f: 190, f2: 140, t, dur: 0.1, vol: 0.25 }); }
-      if (i % 2 === 0) noise(musicBus, { t, dur: 0.04, vol: i % 4 === 2 ? 0.16 : 0.08 });
-      // Bass: pulsing eighths, root and octave
-      if (i % 2 === 0) tone(musicBus, { type: "sawtooth", f: mtof(c.bass + (i % 4 === 2 ? 12 : 0)), t, dur: S16 * 1.8, vol: 0.35, cutoff: 700, a: 0.005, r: 0.06 });
-      // Pad: one long detuned chord per bar
-      if (i === 0) for (const m of c.pad) for (const dt of [-8, 8])
-        tone(musicBus, { type: "sawtooth", f: mtof(m), t, dur: S16 * 16, vol: 0.05, a: 0.35, r: 0.5, cutoff: 1400, detune: dt });
-      // Lead arpeggio: chord tones climbing, sixteenths
-      const tones = [...c.pad.map(m => m + 12), c.pad[0] + 24, c.pad[1] + 24];
-      tone(musicBus, { type: "square", f: mtof(tones[arpOrder[i]]), t, dur: S16 * 0.9, vol: 0.07, cutoff: 3200, a: 0.003, r: 0.05 });
-      // Little game-show sting on the last beat of every 4 bars
-      if (bar === 3 && i === 14) tone(musicBus, { type: "square", f: mtof(81), t, dur: S16 * 2, vol: 0.08, cutoff: 3500 });
+      const bar = Math.floor(s / 16) % 4, i = s % 16, c = chords[bar], g = gritBus();
+      // Impact at the top of every 4 bars: a low boom with a noise swell
+      if (bar === 0 && i === 0) { tone(musicBus, { type: "sine", f: 70, f2: 28, t, dur: 1.4, vol: 0.9, a: 0.003, r: 1.1 }); noise(musicBus, { t, dur: 0.9, vol: 0.18, type: "lowpass", freq: 500 }); }
+      // Drums: half-time. Kicks on 1, the "and" of 2 and 3½; one big snare on 3; quiet 16th hats
+      if (i === 0 || i === 6 || i === 10) tone(musicBus, { type: "sine", f: 120, f2: 38, t, dur: 0.3, vol: 1.0, a: 0.002, r: 0.22 });
+      if (i === 8) { noise(musicBus, { t, dur: 0.32, vol: 0.55, type: "bandpass", freq: 1100 }); tone(musicBus, { type: "triangle", f: 160, f2: 100, t, dur: 0.16, vol: 0.3 }); }
+      noise(musicBus, { t, dur: 0.03, vol: i % 4 === 2 ? 0.07 : 0.035 });
+      // Tom fill falling into the next loop
+      if (bar === 3 && (i === 12 || i === 13 || i === 14)) tone(musicBus, { type: "sine", f: [150, 120, 95][i - 12], f2: [110, 85, 65][i - 12], t, dur: 0.22, vol: 0.55, a: 0.002, r: 0.15 });
+      // Bass: growling low 16ths with an octave jump on the off-beats
+      if (bassRhythm[i]) tone(g, { type: "sawtooth", f: mtof(c.bass + (i % 8 === 7 ? 12 : 0)), t, dur: S16 * 0.85, vol: 0.32, cutoff: 520, a: 0.004, r: 0.05 });
+      // Low pad: dark detuned saws
+      if (i === 0) for (const m of c.pad) for (const dt of [-12, 12])
+        tone(musicBus, { type: "sawtooth", f: mtof(m - 12), t, dur: S16 * 16, vol: 0.045, a: 0.5, r: 0.6, cutoff: 800, detune: dt });
+      // Brass stabs on beat 1 and the "and" of 2
+      if (i === 0 || i === 6) for (const m of c.pad) tone(g, { type: "sawtooth", f: mtof(m), t, dur: S16 * 1.4, vol: 0.07, cutoff: 1300, a: 0.01, r: 0.08 });
+      // Creeping half-step motif (bars 1 and 3)
+      if ((bar === 0 || bar === 2) && motif[i] !== undefined) tone(musicBus, { type: "square", f: mtof(motif[i]), t, dur: S16 * 2.6, vol: 0.06, cutoff: 1800, a: 0.01, r: 0.12 });
+      // Tritone hit at the end of every 4 bars (D against G♯)
+      if (bar === 3 && i === 15) { tone(g, { type: "sawtooth", f: mtof(50), t, dur: S16 * 3, vol: 0.1, cutoff: 1500 }); tone(g, { type: "sawtooth", f: mtof(56), t, dur: S16 * 3, vol: 0.1, cutoff: 1500 }); }
     }
     function pump() {
       if (!ctx || ctx.state !== "running") return;
