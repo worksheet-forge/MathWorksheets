@@ -582,7 +582,9 @@
   // Division: (d × q) ÷ d = q, where d is a chosen fact and q is 1–9 (single-digit answer).
   function factPool() {
     const pool = [];
-    for (const t of state.tables) for (let k = 1; k <= 9; k++) {
+    // The other number runs 1–9, but 1 is left out completely unless 1 is turned on
+    const others = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(k => k > 1 || state.tables.has(1));
+    for (const t of state.tables) for (const k of others) {
       if (state.type !== "div") pool.push(Math.random() < 0.5 ? { op: "mul", a: t, b: k } : { op: "mul", a: k, b: t });
       if (state.type !== "mul") pool.push({ op: "div", d: t, q: k });
     }
