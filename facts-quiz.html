@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
 <title>Math Facts Quiz</title>
 <style>
   /* VOICE: 1980s TV game show from the future: loud, glowing, fun, but every number reads at a glance.
@@ -48,6 +51,17 @@
   main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 20px; position: relative; z-index: 1; }
   .screen { width: 100%; max-width: 760px; }
   .hidden { display: none !important; }
+
+  /* Logo: hand-drawn 80s chrome letters in Miami Vice teal and pink (SVG, no font); the tagline uses Barlow Condensed */
+  .logo { text-align: center; margin: 4px auto 22px; }
+  .wordmark { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px clamp(14px, 2.4vw, 26px);
+    filter: drop-shadow(0 0 22px rgba(255,62,165,.4)); }
+  .wordmark .wm { display: block; height: clamp(46px, 8.4vw, 86px); width: auto; max-width: 100%; }
+  .tagline { display: inline-block; margin-top: 12px; padding: 7px 26px 7px calc(26px + .4em); border-radius: 4px;
+    background: linear-gradient(90deg, #12c9c2, #2de2e6 50%, #12c9c2); color: #160627;
+    font: 700 clamp(16px, 2.8vw, 26px)/1.1 "Barlow Condensed", "Arial Narrow", "Fira Sans Condensed", sans-serif; letter-spacing: .4em;
+    box-shadow: 0 0 0 2px #1a0730, 0 0 22px rgba(45,226,230,.55); }
+  @media (max-width: 520px) { .tagline { letter-spacing: .25em; padding: 6px 14px 6px calc(14px + .25em); } }
 
   /* Panels */
   .card { background: rgba(23,12,51,.94); border: 2px solid var(--cyan); border-radius: 18px; padding: 24px;
@@ -224,6 +238,13 @@
   <main>
     <!-- Setup -->
     <section class="screen" id="setup">
+      <div class="logo" role="img" aria-label="Worksheet Forge. Multiply. Divide. Repeat.">
+        <div class="wordmark" aria-hidden="true">
+          <svg class="wm" viewBox="-8 -10 1022 132" aria-hidden="true"><defs><linearGradient id="chrome-wmA" gradientUnits="userSpaceOnUse" x1="0" y1="-6" x2="0" y2="106"><stop offset="0" stop-color="#f4feff"/><stop offset=".2" stop-color="#b8f3ff"/><stop offset=".45" stop-color="#35d0e8"/><stop offset=".495" stop-color="#f9fdff"/><stop offset=".5" stop-color="#fff"/><stop offset=".56" stop-color="#ffc2e2"/><stop offset=".77" stop-color="#ff5fb0"/><stop offset=".9" stop-color="#ff2d95"/><stop offset="1" stop-color="#ffd9ee"/></linearGradient><filter id="glow-wmA" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g id="wmA" fill="none" stroke-linejoin="round"><path transform="translate(14,0)" stroke-linecap="square" d="M11,11 L30,89 L53,40 L76,89 L95,11"/><path transform="translate(138,0)" stroke-linecap="butt" d="M36,11 H64 A25,25 0 0 1 89,36 V64 A25,25 0 0 1 64,89 H36 A25,25 0 0 1 11,64 V36 A25,25 0 0 1 36,11 Z"/><path transform="translate(256,0)" stroke-linecap="square" d="M11,89 V11 H58 A21,21 0 0 1 58,53 H11 M54,60 L81,89"/><path transform="translate(366,0)" stroke-linecap="square" d="M11,11 V89 M13,60 L81,11 M48,48 L81,89"/><path transform="translate(476,0)" stroke-linecap="square" d="M81,11 H33 Q11,11 11,30.5 Q11,50 33,50 H59 Q81,50 81,69.5 Q81,89 59,89 H11"/><path transform="translate(586,0)" stroke-linecap="square" d="M11,11 V89 M81,11 V89 M11,50 H81"/><path transform="translate(696,0)" stroke-linecap="square" d="M79,11 H11 V89 H79 M11,50 H66"/><path transform="translate(804,0)" stroke-linecap="square" d="M79,11 H11 V89 H79 M11,50 H66"/><path transform="translate(912,0)" stroke-linecap="square" d="M11,11 H81 M46,11 V89"/></g></defs><use href="#wmA" transform="translate(0,9)" stroke="#5b1466" stroke-width="31"/><use href="#wmA" stroke="#1a0730" stroke-width="31"/><use href="#wmA" stroke="#fff6fb" stroke-width="24"/><use href="#wmA" stroke="url(#chrome-wmA)" stroke-width="20"/><rect x="162" y="24" width="52" height="52" rx="17" fill="#1a0730"/><g filter="url(#glow-wmA)"><path d="M178,40 L198,60 M198,40 L178,60" stroke="#2de2e6" stroke-width="8" stroke-linecap="round" fill="none"/></g></svg>
+          <svg class="wm" viewBox="-8 -10 566 132" aria-hidden="true"><defs><linearGradient id="chrome-wmB" gradientUnits="userSpaceOnUse" x1="0" y1="-6" x2="0" y2="106"><stop offset="0" stop-color="#f4feff"/><stop offset=".2" stop-color="#b8f3ff"/><stop offset=".45" stop-color="#35d0e8"/><stop offset=".495" stop-color="#f9fdff"/><stop offset=".5" stop-color="#fff"/><stop offset=".56" stop-color="#ffc2e2"/><stop offset=".77" stop-color="#ff5fb0"/><stop offset=".9" stop-color="#ff2d95"/><stop offset="1" stop-color="#ffd9ee"/></linearGradient><filter id="glow-wmB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g id="wmB" fill="none" stroke-linejoin="round"><path transform="translate(14,0)" stroke-linecap="square" d="M75,11 H11 V89 M11,50 H62"/><path transform="translate(118,0)" stroke-linecap="butt" d="M36,11 H64 A25,25 0 0 1 89,36 V64 A25,25 0 0 1 64,89 H36 A25,25 0 0 1 11,64 V36 A25,25 0 0 1 36,11 Z"/><path transform="translate(236,0)" stroke-linecap="square" d="M11,89 V11 H58 A21,21 0 0 1 58,53 H11 M54,60 L81,89"/><path transform="translate(346,0)" stroke-linecap="square" d="M83,27 Q83,11 62,11 H35 Q11,11 11,35 V65 Q11,89 35,89 H59 Q83,89 83,65 V54 H58"/><path transform="translate(458,0)" stroke-linecap="square" d="M79,11 H11 V89 H79 M11,50 H66"/></g></defs><use href="#wmB" transform="translate(0,9)" stroke="#5b1466" stroke-width="31"/><use href="#wmB" stroke="#1a0730" stroke-width="31"/><use href="#wmB" stroke="#fff6fb" stroke-width="24"/><use href="#wmB" stroke="url(#chrome-wmB)" stroke-width="20"/><rect x="142" y="24" width="52" height="52" rx="17" fill="#1a0730"/><g filter="url(#glow-wmB)"><path d="M155,50 H181" stroke="#2de2e6" stroke-width="7" stroke-linecap="round"/><circle cx="168" cy="38" r="4.6" fill="#2de2e6"/><circle cx="168" cy="62" r="4.6" fill="#2de2e6"/></g></svg>
+        </div>
+        <div class="tagline">MULTIPLY. DIVIDE. REPEAT.</div>
+      </div>
       <div class="card">
         <h2>Pick your practice</h2>
         <p class="lead">Each question has 4 choices. Only one is right!</p>
