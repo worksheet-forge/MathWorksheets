@@ -177,6 +177,16 @@
   .rate .dots { display: flex; gap: 6px; margin: 8px 0 6px; }
   .rate .dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--cyan); }
   .rate .dots i.on { background: var(--cyan); box-shadow: 0 0 8px rgba(255,159,28,.6); }
+  .days { margin: 4px 0 10px; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(0,0,0,.18); }
+  .days h3 { margin: 0 0 6px; font-size: 15px; color: var(--cyan); letter-spacing: .3px; }
+  .days table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+  .days th { text-align: right; font-size: 12px; color: var(--mute); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .days th:first-child, .days td:first-child { text-align: left; }
+  .days td { text-align: right; padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,.06); white-space: nowrap; }
+  .days tr:last-child td { border-bottom: 0; }
+  .days td.none { color: var(--mute); }
+  .days .note { font-size: 12px; color: var(--mute); margin: 6px 0 0; }
+  @media (max-width: 520px) { .days table { font-size: 13px; } .days th, .days td { padding: 5px 3px; } }
   .resetrow { display: flex; justify-content: flex-end; margin: 0 0 6px; }
   .tog.danger[data-armed="true"] { color: var(--bad); border-color: var(--bad); box-shadow: 0 0 10px rgba(255,77,109,.4); }
   .resrate .unlock { color: var(--gold); border-color: var(--gold); }
@@ -271,6 +281,7 @@
         <p class="lead">Facts up to 15 × 15. Each question has 4 choices. Only one is right!</p>
         <div class="ratings" id="ratings"></div>
         <div class="resetrow"><button class="tog danger" id="resetRatings">Reset ratings</button></div>
+        <div class="days" id="days"></div>
 
         <div class="group"><b>Mode</b>
           <div class="chips" id="modeChips">
@@ -974,6 +985,37 @@
     paintRatings();
   });
 
+  // ---------- Last 5 days: tests done and average score per day ----------
+  // Each finished full run is saved with the local date. Timed games score in points (out of 20);
+  // practice rounds score as % right. "Practice missed" rounds are not counted.
+  const HISTORY_KEY = "factsQuizHardHistory";
+  const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { return []; } };
+  function saveRun() {
+    if (!fullRun || !log.length) return;
+    const h = loadHistory();
+    h.push({ d: dayKey(new Date()), mode: timed ? "game" : "practice", pts: points, right: nRight, n: log.length });
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 60);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h.filter(r => r.d >= dayKey(cutoff)))); } catch (e) {}
+  }
+  function paintHistory() {
+    const h = loadHistory(), rows = [];
+    for (let back = 0; back < 5; back++) {
+      const d = new Date(); d.setDate(d.getDate() - back);
+      const k = dayKey(d), runs = h.filter(r => r.d === k);
+      const games = runs.filter(r => r.mode === "game"), prac = runs.filter(r => r.mode === "practice");
+      const label = back === 0 ? "Today" : back === 1 ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      const avgPts = games.length ? (games.reduce((t, r) => t + r.pts, 0) / games.length).toFixed(1).replace("-", "−") : "–";
+      const pct = prac.length ? Math.round(100 * prac.reduce((t, r) => t + r.right, 0) / prac.reduce((t, r) => t + r.n, 0)) + "%" : "–";
+      rows.push(`<tr><td>${label}</td><td class="${runs.length ? "" : "none"}">${runs.length}</td>
+        <td class="${games.length ? "" : "none"}">${games.length ? games.length + " · " + avgPts : "–"}</td>
+        <td class="${prac.length ? "" : "none"}">${prac.length ? prac.length + " · " + pct : "–"}</td></tr>`);
+    }
+    $("days").innerHTML = `<h3>Last 5 days</h3><table><thead><tr><th>Day</th><th>Tests</th><th>Games · avg points</th><th>Practice · avg right</th></tr></thead>
+      <tbody>${rows.join("")}</tbody></table><p class="note">Timed games score up to 20 points. Practice shows the share of answers right.</p>`;
+  }
+  paintHistory();
+
   // ---------- Suggested next level ----------
   // Starting-point rules (easy to tune):
   //  Harder:  the MEDIAN answer time is under half of the next faster timer, with 85%+ right and at most 2 wrong.
@@ -1064,6 +1106,7 @@
       $("resScore").textContent = `${nRight} / ${round.length}`;
     }
     paintSuggestion();
+    saveRun();
     const changes = style === "flash" ? {} : updateRatings();   // flash cards are self-checked: no rating change
     $("resRate").innerHTML = Object.entries(changes).map(([op, c]) => {
       const r = Math.round(c.after), t = tierOf(r), label = op === "mul" ? "× rating" : "÷ rating";
@@ -1131,7 +1174,7 @@
   function show(id) {
     document.body.classList.toggle("playing", id === "quiz");
     if (id !== "quiz") window.scrollTo(0, 0);
-    if (id === "setup") paintRatings();
+    if (id === "setup") { paintRatings(); paintHistory(); }
     for (const s of ["setup", "quiz", "results"]) $(s).classList.toggle("hidden", s !== id);
     $("stat").classList.toggle("hidden", id !== "quiz");
   }
