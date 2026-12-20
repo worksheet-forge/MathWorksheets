@@ -19,7 +19,10 @@ Play it here: https://worksheet-forge.github.io/MathWorksheets/facts-quiz.html
 
 `facts-quiz.html` shows a multiplication or division fact with 4 answer choices. The wrong choices are common mistakes, such as the next fact in the table or the numbers added instead of multiplied.
 
-- **Practice:** 10, 20 or 30 questions with no timer. A wrong answer shows the fact before moving on.
+- **Practice:** 10, 20 or 30 questions with no timer, in one of three styles:
+  - **Multiple choice:** pick from 4 answers. A wrong answer shows the fact before moving on.
+  - **Flash cards:** tap the card to see the answer, then tap **I knew it** or **Not yet**. These are self-checked, so they don't change ratings.
+  - **Type the answer:** type the answer and tap **Check** (or press Enter) to see right or wrong.
 - **Timed game** (the default on first use, at 5 seconds; after that the quiz remembers the last mode and timer): 20 questions with a 1, 2, 3, 5 or 8 second timer. Right answers are worth +1, wrong answers −2, and running out of time 0. After a wrong answer, the right answer stays up as long as the timer, at least 3 seconds (or tap **Next**). The best score for each setting is saved on the device.
 - **Suggested next level:** after each round, the results page suggests a timer (8, 5, 3, 2 or 1 seconds): a faster one when the median answer time is under half of the next faster timer (with 85%+ right), a slower one when the average time is above 70% of the current timer (or 4+ ran out of time, or 5+ were wrong), or staying put.
 - **Skill ratings:** separate Elo-style ratings for multiplication and division, starting at 1000. Each question moves the rating based on whether it was right and how fast, compared with how hard that fact usually is. The rating number shows from the first round; the rank appears after 5 full runs (complete rounds with those facts; "practice missed" rounds don't count), and the start screen shows how many runs are left. **Reset ratings** (tap twice) clears both ratings and ranks and starts the 5 runs over. Ratings and their ranks (Starter, Bronze, Silver, Gold, Platinum, Diamond) show on the quiz's start screen, on the results page and on the site's home page.

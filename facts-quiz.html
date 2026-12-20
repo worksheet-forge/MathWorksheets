@@ -103,6 +103,27 @@
   body.playing { position: fixed; inset: 0; width: 100%; overflow: hidden; }
   body.playing main { overflow: hidden; }
   .feedback { flex-wrap: wrap; }
+  /* Flash cards and typed answers (practice) */
+  .fcard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%;
+    min-height: clamp(200px, 34vh, 300px); border-radius: 20px; cursor: pointer; color: #fff; font: inherit;
+    border: 2px solid var(--cyan); background: linear-gradient(180deg, var(--panel2), var(--panel));
+    box-shadow: 0 0 18px rgba(0,0,0,.35), inset 0 0 26px rgba(255,255,255,.04); transition: transform .12s; }
+  .fcard:active { transform: scale(.985); }
+  .fcard .fq { font: 800 clamp(52px, 11vw, 96px)/1.1 "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fcard .fa { font: 800 clamp(52px, 11vw, 96px)/1.1 "Helvetica Neue", Arial, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .fcard .fhint { font-size: 16px; color: var(--mute); }
+  .fcard.shown { border-color: var(--gold); animation: flip .28s ease-out; }
+  @keyframes flip { from { transform: rotateX(70deg); opacity: .4; } to { transform: none; opacity: 1; } }
+  .fgrade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .fgrade .go { margin-top: 0; min-height: 64px; font-size: 20px; }
+  .entry { display: flex; gap: 12px; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+  .entry input { width: min(260px, 100%); min-height: 84px; text-align: center; border-radius: 16px; border: 3px solid var(--cyan);
+    background: var(--panel2); color: #fff; font: 800 52px/1 "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; outline: none; }
+  .entry input:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.15), 0 0 22px rgba(255,255,255,.12); }
+  .entry input.right { border-color: var(--good); color: var(--good); }
+  .entry input.wrong { border-color: var(--bad); color: var(--bad); }
+  .entry .go { margin-top: 0; width: auto; min-width: 150px; padding: 0 26px; }
+  #quiz input { -webkit-user-select: text; user-select: text; touch-action: manipulation; }
   @media (max-width: 520px) { body.playing main { padding: 10px; } .feedback { font-size: 16px; gap: 6px 12px; margin-top: 10px; } .feedback .pts { font-size: 22px; } .next { min-height: 44px; padding: 0 20px; font-size: 16px; } }
   @media (max-height: 640px) { #quiz { padding: 12px; } .progress { margin-bottom: 6px; } .problem { font-size: 40px; margin: 0 0 8px; } .answers { gap: 10px; } .ans { min-height: 62px; font-size: 32px; } .feedback { margin-top: 10px; font-size: 18px; min-height: 56px; } .next { min-height: 46px; } }
   #quiz, #quiz * { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -274,6 +295,14 @@
           </div>
         </div>
 
+        <div class="group" id="styleGroup"><b>Practice style</b>
+          <div class="chips" id="styleChips">
+            <button class="chip" data-v="choice" aria-pressed="true">Multiple choice</button>
+            <button class="chip" data-v="flash" aria-pressed="false">Flash cards</button>
+            <button class="chip" data-v="type" aria-pressed="false">Type the answer</button>
+          </div>
+        </div>
+
         <div class="group" id="lenGroup"><b>How many questions?</b>
           <div class="chips" id="lenChips">
             <button class="chip" data-v="10" aria-pressed="false">10</button>
@@ -306,6 +335,14 @@
       <div id="play">
         <div class="problem" id="problem"></div>
         <div class="answers" id="answers"></div>
+        <div class="flash hidden" id="flash">
+          <button class="fcard" id="fcard"><span class="fq" id="fq"></span><span class="fa hidden" id="fa"></span><span class="fhint" id="fhint">Tap the card to see the answer</span></button>
+          <div class="fgrade hidden" id="fgrade"><button class="go alt" id="fNo">✗ Not yet</button><button class="go" id="fYes">✓ I knew it</button></div>
+        </div>
+        <form class="entry hidden" id="entry" autocomplete="off">
+          <input id="entryIn" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="4" aria-label="Your answer" placeholder="?">
+          <button class="go" id="entryGo" type="submit">Check</button>
+        </form>
         <div class="feedback" id="feedback"></div>
       </div>
     </section>
@@ -541,7 +578,7 @@
 
 
   // ---------- Settings ----------
-  const state = { mode: "game", type: "mul", tables: new Set([2, 3, 4, 5, 6, 7, 8, 9]), len: 20, secs: 5 };
+  const state = { mode: "game", type: "mul", tables: new Set([2, 3, 4, 5, 6, 7, 8, 9]), style: "choice", len: 20, secs: 5 };
   try {
     const saved = JSON.parse(localStorage.getItem("factsQuizSettings") || "null");
     // First visit: Timed game at 5 seconds. After that, the last used mode, timer and facts are remembered.
@@ -555,7 +592,8 @@
   $("tableChips").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="chip" data-n="${n}">${n}</button>`).join("");
   function paintSetup() {
     pressGroup("modeChips", state.mode); pressGroup("typeChips", state.type);
-    pressGroup("lenChips", state.len); pressGroup("timeChips", state.secs);
+    pressGroup("lenChips", state.len); pressGroup("timeChips", state.secs); pressGroup("styleChips", state.style);
+    $("styleGroup").classList.toggle("hidden", state.mode === "game");
     for (const b of $("tableChips").children) b.setAttribute("aria-pressed", String(state.tables.has(+b.dataset.n)));
     $("lenGroup").classList.toggle("hidden", state.mode === "game");
     $("timeGroup").classList.toggle("hidden", state.mode !== "game");
@@ -569,7 +607,7 @@
     state[key] = num ? +b.dataset.v : b.dataset.v; paintSetup(); save();
   });
   chipSetter("modeChips", "mode"); chipSetter("typeChips", "type");
-  chipSetter("lenChips", "len", true); chipSetter("timeChips", "secs", true);
+  chipSetter("lenChips", "len", true); chipSetter("timeChips", "secs", true); chipSetter("styleChips", "style");
   $("tableChips").addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;
     const n = +b.dataset.n; state.tables.has(n) ? state.tables.delete(n) : state.tables.add(n); paintSetup(); save();
@@ -634,12 +672,12 @@
     return facts;
   }
 
-  let fullRun = true;
+  let fullRun = true, style = "choice";   // style: choice, flash or type (timed games are always choice)
   function startRound(facts, isTimed, isFullRun = true) {
     fullRun = isFullRun;
     stopTimer(); clearTimeout(advanceId); token++;
     Sound.init(); if (Sound.prefs.music) Sound.startMusic();
-    round = facts; idx = 0; timed = isTimed;
+    round = facts; idx = 0; timed = isTimed; style = timed ? "choice" : state.style;
     nRight = nWrong = nLate = points = 0; missed = []; log = [];
     $("timer").classList.toggle("hidden", !timed);
     show("quiz");
@@ -671,8 +709,22 @@
   function ask() {
     const f = round[idx]; locked = false; token++;
     $("problem").innerHTML = `${problemText(f)} = <span class="q">?</span>`;
-    const choices = shuffle([answerOf(f), ...wrongAnswers(f)]);
-    $("answers").innerHTML = choices.map((v, i) => `<button class="ans" data-v="${v}"><span class="k">${i + 1}</span>${v}</button>`).join("");
+    $("problem").classList.toggle("hidden", style === "flash");
+    $("answers").classList.toggle("hidden", style !== "choice");
+    $("flash").classList.toggle("hidden", style !== "flash");
+    $("entry").classList.toggle("hidden", style !== "type");
+    if (style === "choice") {
+      const choices = shuffle([answerOf(f), ...wrongAnswers(f)]);
+      $("answers").innerHTML = choices.map((v, i) => `<button class="ans" data-v="${v}"><span class="k">${i + 1}</span>${v}</button>`).join("");
+    } else if (style === "flash") {
+      $("fcard").classList.remove("shown"); $("fq").textContent = problemText(f);
+      $("fa").textContent = "= " + answerOf(f); $("fa").classList.add("hidden");
+      $("fhint").classList.remove("hidden"); $("fgrade").classList.add("hidden");
+    } else {
+      const inp = $("entryIn"); inp.value = ""; inp.readOnly = false; inp.className = "";
+      $("entryGo").disabled = false;
+      setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 30);
+    }
     $("feedback").className = "feedback"; $("feedback").innerHTML = "";
     $("bar").style.width = (idx / round.length * 100) + "%";
     updateStat();
@@ -761,6 +813,52 @@
       }
     }
   }
+
+  // Flash cards: tap to flip, then the child says whether they knew it
+  $("fcard").addEventListener("click", () => {
+    if (style !== "flash" || $("fcard").classList.contains("shown")) return;
+    flashMs = performance.now() - qStart;
+    $("fcard").classList.add("shown"); $("fa").classList.remove("hidden"); $("fhint").classList.add("hidden");
+    $("fgrade").classList.remove("hidden"); Sound.select("tap");
+  });
+  let flashMs = 0;
+  function flashGrade(knew) {
+    if (locked || style !== "flash" || !$("fcard").classList.contains("shown")) return;
+    locked = true;
+    const f = round[idx];
+    log.push({ f, given: null, res: knew ? "r" : "w", ms: flashMs, flash: true });
+    if (knew) { nRight++; Sound.select("on"); } else { nWrong++; missed.push(f); Sound.select("off"); }
+    updateStat(); next();
+  }
+  $("fYes").addEventListener("click", () => flashGrade(true));
+  $("fNo").addEventListener("click", () => flashGrade(false));
+
+  // Type the answer: check it, then show right or wrong
+  $("entryGo").addEventListener("pointerdown", e => e.preventDefault());       // tapping Check keeps the keyboard open
+  $("entry").addEventListener("submit", e => {
+    e.preventDefault();
+    if (style !== "type") return;
+    if (locked) { if ($("nextBtn")) next(); return; }        // Enter again after a wrong answer = Next
+    const inp = $("entryIn"), raw = inp.value.trim();
+    if (!/^\d+$/.test(raw)) { inp.focus(); return; }
+    locked = true;
+    const f = round[idx], given = +raw, isRight = given === answerOf(f);
+    log.push({ f, given, res: isRight ? "r" : "w", ms: performance.now() - qStart });
+    inp.readOnly = true; $("entryGo").disabled = true; inp.className = isRight ? "right" : "wrong";
+    if (isRight) {
+      nRight++; Sound.correct();
+      $("feedback").className = "feedback good";
+      $("feedback").textContent = pick(["Correct!", "Great job!", "You got it!", "Nice!"]);
+      updateStat(); advanceAfter(900);
+    } else {
+      nWrong++; missed.push(f); Sound.wrong();
+      $("feedback").className = "feedback bad";
+      $("feedback").innerHTML = `<span>Not quite: ${helpText(f)}</span><button class="next" id="nextBtn" type="button">Next →</button>`;
+      $("nextBtn").addEventListener("click", next);
+      $("nextBtn").addEventListener("pointerdown", ev => ev.preventDefault());   // keep the keyboard open
+      updateStat();
+    }
+  });
 
   function next() {
     clearTimeout(advanceId);
@@ -904,7 +1002,7 @@
   }
 
   function paintSuggestion() {
-    suggestion = suggestNext();
+    suggestion = style === "flash" ? null : suggestNext();
     const el = $("suggest");
     el.classList.toggle("hidden", !suggestion);
     if (!suggestion) return;
@@ -947,7 +1045,7 @@
       $("resScore").textContent = `${nRight} / ${round.length}`;
     }
     paintSuggestion();
-    const changes = updateRatings();
+    const changes = style === "flash" ? {} : updateRatings();   // flash cards are self-checked: no rating change
     $("resRate").innerHTML = Object.entries(changes).map(([op, c]) => {
       const r = Math.round(c.after), t = tierOf(r), label = op === "mul" ? "× rating" : "÷ rating";
       const change = `<b class="${c.delta > 0 ? "up" : c.delta < 0 ? "down" : ""}">(${sign(c.delta)})</b>`;
@@ -1000,7 +1098,7 @@
     const fastest = rights.length ? sec(Math.min(...rights.map(e => e.ms))) + " s" : "–";
     const summary = `Average time: ${avg(answered)} · on right answers: ${avg(rights)} · fastest right answer: ${fastest}`;
 
-    const resCell = e => timed ? { r: "✓ +1", w: "✗ −2", t: "⏱ 0" }[e.res] : { r: "✓ Right", w: "✗ Wrong" }[e.res];
+    const resCell = e => timed ? { r: "✓ +1", w: "✗ −2", t: "⏱ 0" }[e.res] : e.flash ? { r: "✓ Knew it", w: "✗ Not yet" }[e.res] : { r: "✓ Right", w: "✗ Wrong" }[e.res];
     const ansCell = e => e.res === "r" ? `${answerOf(e.f)}`
       : `${e.given === null ? "—" : `<s>${e.given}</s>`} → ${answerOf(e.f)}`;
     const rows = log.map((e, i) => `<tr class="${e.res}"><td class="num">${i + 1}</td><td>${problemText(e.f)}</td>
@@ -1036,7 +1134,12 @@
   $("answers").addEventListener("click", e => choose(e.target.closest(".ans")));
   document.addEventListener("keydown", e => {
     if ($("quiz").classList.contains("hidden")) return;
-    if (/^[1-4]$/.test(e.key) && !locked) choose($("answers").children[+e.key - 1]);
+    if (e.target && e.target.id === "entryIn") {                          // typing an answer
+      if (e.key === "Enter" && locked && $("nextBtn")) { e.preventDefault(); next(); }   // Enter after a wrong answer = Next
+      return;
+    }
+    if (style === "flash" && !locked && (e.key === " " || e.key === "Enter") && !$("fcard").classList.contains("shown")) { e.preventDefault(); $("fcard").click(); return; }
+    if (/^[1-4]$/.test(e.key) && !locked && style === "choice") choose($("answers").children[+e.key - 1]);
     else if ((e.key === "Enter" || e.key === " ") && locked && $("nextBtn")) { e.preventDefault(); next(); }
   });
   // If the app is hidden mid-game (switching apps), the timer keeps running by wall clock, which is fair and simple.
