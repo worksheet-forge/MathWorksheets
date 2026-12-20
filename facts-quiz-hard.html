@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<title>Math Facts Quiz: Hard Mode</title>
+<style>
+  /* VOICE: 1980s TV game show from the future: loud, glowing, fun, but every number reads at a glance.
+     IDEA: a neon arcade cabinet over a synthwave sunset with a scrolling grid floor.
+     PICTURE: the striped sun and perspective grid behind everything; glowing answer panels up front.
+     COLOUR and TYPE: deep night purple, hot magenta, electric cyan, sunset gold; plain Helvetica/Arial everywhere so numbers stay easy to read.
+     LAYOUT: same screens as the regular quiz; solid dark panels behind all text keep it legible over the background. */
+  :root { --bg: #150506; --panel: #250a08; --panel2: #321009; --ink: #fff4ec; --mute: #e6bfa8;
+    --pink: #e8232a; --cyan: #ff9f1c; --gold: #ffcc33; --good: #39ff9a; --bad: #ff4d6d; --late: #ffcc33; --line: #6b2a14; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { height: 100%; background: #150506 linear-gradient(180deg, #120405 0%, #2a0a08 45%, #5c1a0c 62%, #150506 62.2%) fixed; }
+  body { margin: 0; min-height: 100%; color: var(--ink); font: 18px/1.45 "Helvetica Neue", Arial, sans-serif;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  /* Synthwave sun and grid floor, fixed behind everything */
+  .scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .sky { position: absolute; left: 0; right: 0; top: 0; height: 62%; overflow: hidden; }
+  .sun { position: absolute; left: 50%; bottom: 0; width: min(60vw, 500px); transform: translate(-50%, 36%); opacity: .6;
+    filter: drop-shadow(0 0 40px rgba(232,35,42,.6)); }
+  .floor { position: absolute; left: -50%; right: -50%; top: 62%; height: 80%; transform-origin: top; transform: perspective(300px) rotateX(62deg);
+    background-image: linear-gradient(rgba(255,159,28,.55) 2px, transparent 2px), linear-gradient(90deg, rgba(232,35,42,.55) 2px, transparent 2px);
+    background-size: 60px 60px; animation: roll 1.6s linear infinite; mask: linear-gradient(#000, transparent 85%); -webkit-mask: linear-gradient(#000, transparent 85%); }
+  @keyframes roll { to { background-position: 0 60px; } }
+  .horizon { position: absolute; left: 0; right: 0; top: 62%; height: 2px; background: var(--pink); box-shadow: 0 0 18px 4px rgba(232,35,42,.7); }
+
+  header { background: rgba(18,4,5,.92); border-bottom: 2px solid var(--pink); box-shadow: 0 2px 22px rgba(232,35,42,.35);
+    color: var(--ink); display: flex; align-items: center; gap: 14px; padding: 10px 18px; flex-wrap: wrap; position: relative; z-index: 2; }
+  header a { color: var(--cyan); text-decoration: none; font-size: 15px; }
+  header a:hover { text-decoration: underline; }
+  header h1 { margin: 0; font: 800 19px/1.1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 1px; flex: 1; color: #fff;
+    text-shadow: 0 0 10px rgba(232,35,42,.8); }
+  header .stat { font: 600 15px "Helvetica Neue", Arial, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
+  header h1, header .stat { white-space: nowrap; }
+  .toggles { display: flex; gap: 8px; }
+  .tog { font: 700 13px "Helvetica Neue", Arial, sans-serif; min-height: 36px; padding: 4px 12px; border-radius: 18px; cursor: pointer;
+    background: transparent; color: var(--mute); border: 1.5px solid var(--line); }
+  .tog[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(255,159,28,.35); }
+  @media (max-width: 560px) { header { gap: 8px; padding: 8px 12px; } header h1 { font-size: 14px; } header a, header .stat { font-size: 12px; } .tog { font-size: 12px; padding: 2px 9px; } }
+
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 20px; position: relative; z-index: 1; }
+  .screen { width: 100%; max-width: 760px; }
+  .hidden { display: none !important; }
+
+  /* Logo: hand-drawn 80s chrome letters in Miami Vice teal and pink (SVG, no font); the tagline uses Barlow Condensed */
+  .logo { text-align: center; margin: 4px auto 22px; }
+  .wordmark { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px clamp(14px, 2.4vw, 26px);
+    filter: drop-shadow(0 0 22px rgba(232,35,42,.4)); }
+  .wordmark .wm { display: block; height: clamp(46px, 8.4vw, 86px); width: auto; max-width: 100%; }
+  .tagline { display: inline-block; margin-top: 12px; padding: 7px 26px 7px calc(26px + .4em); border-radius: 4px;
+    background: linear-gradient(90deg, #ff6a00, #ffb31a 50%, #ff6a00); color: #1c0504;
+    font: 700 clamp(16px, 2.8vw, 26px)/1.1 "Barlow Condensed", "Arial Narrow", "Fira Sans Condensed", sans-serif; letter-spacing: .4em;
+    box-shadow: 0 0 0 2px #1c0504, 0 0 22px rgba(255,179,26,.55); }
+  @media (max-width: 520px) { .tagline { letter-spacing: .25em; padding: 6px 14px 6px calc(14px + .25em); } }
+
+  /* Panels */
+  .card { background: rgba(37,10,8,.94); border: 2px solid var(--cyan); border-radius: 18px; padding: 24px;
+    box-shadow: 0 0 0 1px rgba(255,159,28,.15), 0 0 30px rgba(255,159,28,.25), inset 0 0 40px rgba(255,159,28,.06); }
+  .card h2 { margin: 0 0 4px; font: 800 26px/1.15 "Helvetica Neue", Arial, sans-serif; letter-spacing: 1px; color: #fff; text-shadow: 0 0 12px rgba(232,35,42,.7); }
+  .card p.lead { margin: 0 0 18px; color: var(--mute); }
+  .group { margin: 16px 0; }
+  .group > b { display: block; font-size: 14px; color: var(--cyan); margin-bottom: 8px; font-weight: 700; letter-spacing: .5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-width: 52px; min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--panel2); font: 700 17px "Helvetica Neue", Arial, sans-serif; cursor: pointer; color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: #fff; box-shadow: 0 0 14px rgba(232,35,42,.6); }
+  .chip.small { font-size: 15px; font-weight: 600; }
+  .rules { margin: 10px 0 0; padding: 10px 14px; background: rgba(255,204,51,.1); border: 1px solid rgba(255,204,51,.45); border-radius: 10px; font-size: 15px; color: #ffe9a8; }
+  .rules b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .go { margin-top: 20px; width: 100%; min-height: 62px; font: 800 22px "Helvetica Neue", Arial, sans-serif; letter-spacing: 1.5px; border: 0; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(90deg, #ffcc33, #ff8a3d 50%, #e8232a); color: #1c0504; box-shadow: 0 0 24px rgba(255,138,61,.55); }
+  .go:disabled { opacity: .45; }
+  .go.alt { background: transparent; color: var(--cyan); border: 2px solid var(--cyan); box-shadow: 0 0 16px rgba(255,159,28,.35); }
+
+  /* Quiz */
+  #quiz { background: rgba(21,5,6,.88); border: 2px solid var(--pink); border-radius: 22px; padding: 22px;
+    box-shadow: 0 0 34px rgba(232,35,42,.35), inset 0 0 40px rgba(232,35,42,.08); }
+  .progress { height: 8px; background: var(--panel2); border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transition: width .25s; }
+  .timer { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .timer .track { flex: 1; height: 16px; background: var(--panel2); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .timer .track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--cyan), var(--good)); box-shadow: 0 0 12px var(--good); }
+  .timer .track i.review { background: var(--mute); box-shadow: none; }
+  .timer .track i.low { background: var(--bad); box-shadow: 0 0 14px var(--bad); }
+  .timer .secs { width: 2.2em; text-align: right; font: 800 24px "Helvetica Neue", Arial, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .problem { text-align: center; font: 800 clamp(50px, 11vw, 96px)/1.1 "Helvetica Neue", Arial, sans-serif; color: #fff; letter-spacing: 1px;
+    margin: 8px 0 20px; white-space: nowrap; text-shadow: 0 0 18px rgba(255,159,28,.35); }
+  .problem .q { color: var(--pink); text-shadow: 0 0 10px rgba(232,35,42,.8); }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  /* Steady screen while playing: no page drag or bounce, no double-tap zoom, no text selection on long press */
+  html, body { overscroll-behavior: none; }
+  button, .chip, .tog { touch-action: manipulation; }
+  body.playing { position: fixed; inset: 0; width: 100%; overflow: hidden; }
+  body.playing main { overflow: hidden; }
+  .feedback { flex-wrap: wrap; }
+  @media (max-width: 520px) { body.playing main { padding: 10px; } .feedback { font-size: 16px; gap: 6px 12px; margin-top: 10px; } .feedback .pts { font-size: 22px; } .next { min-height: 44px; padding: 0 20px; font-size: 16px; } }
+  @media (max-height: 640px) { #quiz { padding: 12px; } .progress { margin-bottom: 6px; } .problem { font-size: 40px; margin: 0 0 8px; } .answers { gap: 10px; } .ans { min-height: 62px; font-size: 32px; } .feedback { margin-top: 10px; font-size: 18px; min-height: 56px; } .next { min-height: 46px; } }
+  #quiz, #quiz * { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .ans { min-height: clamp(84px, 15vh, 124px); font: 800 clamp(36px, 6.5vw, 56px) "Helvetica Neue", Arial, sans-serif; border-radius: 16px; cursor: pointer;
+    border: 2px solid var(--cyan); background: linear-gradient(180deg, #3d1409, #250a08); color: #fff; position: relative;
+    box-shadow: 0 0 14px rgba(255,159,28,.35), inset 0 0 18px rgba(255,159,28,.1); transition: transform .08s, box-shadow .15s; }
+  .ans:hover { box-shadow: 0 0 22px rgba(255,159,28,.6), inset 0 0 18px rgba(255,159,28,.15); }
+  .ans:active { transform: scale(.98); }
+  .ans .k { position: absolute; top: 8px; left: 12px; font: 600 12px "Helvetica Neue", Arial, sans-serif; color: var(--mute); }
+  .ans.right { background: #0f3d2a; border-color: var(--good); color: #fff; box-shadow: 0 0 26px rgba(57,255,154,.75), inset 0 0 22px rgba(57,255,154,.25); }
+  .ans.wrong { background: #4a0f22; border-color: var(--bad); color: #fff; box-shadow: 0 0 26px rgba(255,77,109,.75), inset 0 0 22px rgba(255,77,109,.25); }
+  .ans.dim { opacity: .32; box-shadow: none; }
+  .ans.right .k, .ans.wrong .k { color: #fff; }
+  .feedback { min-height: 72px; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 22px; font-weight: 600; }
+  .feedback.good { color: var(--good); font-weight: 800; }
+  .feedback.bad { color: #ffb3c1; }
+  .feedback.bad b, .feedback.late b { color: #fff; }
+  .feedback.late { color: #ffe9a8; }
+  .pts { font: 800 30px "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  .feedback.good .pts { text-shadow: 0 0 12px rgba(57,255,154,.8); }
+  .feedback.bad .pts { color: var(--bad); text-shadow: 0 0 12px rgba(255,77,109,.8); }
+  .feedback.late .pts { color: var(--gold); }
+  .next { min-height: 56px; padding: 0 28px; font: 800 18px "Helvetica Neue", Arial, sans-serif; border: 2px solid var(--cyan); border-radius: 12px;
+    background: transparent; color: var(--cyan); cursor: pointer; box-shadow: 0 0 14px rgba(255,159,28,.4); }
+  .countdown { text-align: center; font: 800 clamp(100px, 22vw, 180px)/1.2 "Helvetica Neue", Arial, sans-serif; color: var(--gold);
+    text-shadow: 0 0 18px rgba(255,204,51,.9), 0 0 50px rgba(232,35,42,.6); animation: pop .7s ease-out; }
+  @keyframes pop { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); } }
+
+  /* Results */
+  .big { font: 800 60px/1.1 "Helvetica Neue", Arial, sans-serif; color: var(--gold); margin: 6px 0; font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 16px rgba(255,204,51,.6); }
+  .breakdown { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 14px; }
+  .breakdown span { padding: 8px 12px; border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid; }
+  .breakdown .r { color: var(--good); border-color: rgba(57,255,154,.5); background: rgba(57,255,154,.08); }
+  .breakdown .w { color: #ff8fa3; border-color: rgba(255,77,109,.5); background: rgba(255,77,109,.08); }
+  .breakdown .t { color: var(--gold); border-color: rgba(255,204,51,.5); background: rgba(255,204,51,.08); }
+  .best { color: var(--mute); margin: 0 0 12px; }
+  .best.new { color: var(--good); font-weight: 800; }
+  .ratings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 8px; }
+  .rate { border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(50,16,9,.7); min-width: 0; }
+  .rate .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .rate .op { font-size: 14px; font-weight: 700; color: var(--cyan); }
+  .rate .tier { font-size: 13px; font-weight: 800; padding: 2px 9px; border-radius: 10px; color: #1c0504; background: var(--tc, var(--mute)); white-space: nowrap; }
+  .rate .num { font-size: 40px; font-weight: 800; color: #fff; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .rate .num small { font-size: 16px; font-weight: 700; margin-left: 6px; }
+  .rate .num small.up { color: var(--good); } .rate .num small.down { color: var(--bad); }
+  .rate .none { font-size: 15px; color: var(--mute); margin-top: 6px; }
+  .rate svg { display: block; width: 100%; height: 34px; margin-top: 4px; }
+  .rate .meta { font-size: 12px; color: var(--mute); }
+  .rate .left { font-size: 20px; font-weight: 800; color: #fff; margin-top: 6px; }
+  .rate .dots { display: flex; gap: 6px; margin: 8px 0 6px; }
+  .rate .dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--cyan); }
+  .rate .dots i.on { background: var(--cyan); box-shadow: 0 0 8px rgba(255,159,28,.6); }
+  .resetrow { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+  .tog.danger[data-armed="true"] { color: var(--bad); border-color: var(--bad); box-shadow: 0 0 10px rgba(255,77,109,.4); }
+  .resrate .unlock { color: var(--gold); border-color: var(--gold); }
+  @media (max-width: 520px) { .ratings { grid-template-columns: 1fr; } }
+  .resrate { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
+  .resrate span { padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .resrate .up { color: var(--good); } .resrate .down { color: var(--bad); }
+  .suggest { margin: 4px 0 16px; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--cyan); background: rgba(255,159,28,.07);
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .suggest.up { border-color: var(--good); background: rgba(57,255,154,.07); }
+  .suggest.down { border-color: var(--gold); background: rgba(255,204,51,.07); }
+  .suggest > div { flex: 1; min-width: 220px; }
+  .suggest b { display: block; font-size: 19px; color: #fff; margin-bottom: 2px; }
+  .suggest p { margin: 0; color: var(--mute); font-size: 15px; }
+  .suggest p strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .suggest button { min-height: 50px; padding: 0 20px; font: 800 17px "Helvetica Neue", Arial, sans-serif; border-radius: 12px; cursor: pointer;
+    background: transparent; color: var(--cyan); border: 2px solid var(--cyan); }
+  .suggest.up button { color: var(--good); border-color: var(--good); }
+  .suggest.down button { color: var(--gold); border-color: var(--gold); }
+  #resMissedWrap > b { color: var(--cyan); }
+  .missed { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .missed li { background: rgba(255,77,109,.12); border: 1px solid rgba(255,77,109,.5); color: #ffd0d9; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row .go { flex: 1; min-width: 200px; }
+  .report { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .report h3 { margin: 0 0 4px; font: 800 17px "Helvetica Neue", Arial, sans-serif; letter-spacing: 1px; color: var(--cyan); }
+  .report .sum { margin: 0 0 12px; color: var(--mute); font-size: 15px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 190px; border-bottom: 2px solid var(--line); }
+  .chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; }
+  .chart .n { text-align: center; font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; min-height: 18px; }
+  .chart .seg { border-radius: 4px 4px 0 0; }
+  .chart .seg + .seg { border-radius: 0; }
+  .seg.r, .key i.r { background: var(--good); box-shadow: 0 0 8px rgba(57,255,154,.5); }
+  .seg.w, .key i.w { background: var(--bad); box-shadow: 0 0 8px rgba(255,77,109,.5); }
+  .seg.t, .key i.t { background: var(--gold); }
+  .xl { display: flex; gap: 6px; margin-top: 4px; }
+  .xl span { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .xcap { text-align: center; font-size: 13px; color: var(--mute); margin-top: 2px; }
+  .key { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 14px; color: var(--mute); }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  table.log { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .log th { text-align: left; font-size: 13px; color: var(--cyan); font-weight: 700; padding: 6px 8px; border-bottom: 2px solid var(--line); }
+  .log td { padding: 7px 8px; border-bottom: 1px solid rgba(107,42,20,.7); white-space: nowrap; }
+  .log td.num, .log th.num { text-align: right; }
+  .log tr.r td:last-child { color: var(--good); font-weight: 700; }
+  .log tr.w { background: rgba(255,77,109,.1); } .log tr.w td:last-child { color: #ff8fa3; font-weight: 700; }
+  .log tr.t { background: rgba(255,204,51,.08); } .log tr.t td:last-child { color: var(--gold); font-weight: 700; }
+  .log s { color: #ff8fa3; }
+  @media (max-width: 520px) { table.log { font-size: 14px; } .log td, .log th { padding: 6px 4px; } .xl, .chart { gap: 3px; } .xl span { font-size: 9px; white-space: normal; line-height: 1.15; } }
+</style>
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <div class="sky">
+      <svg class="sun" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffe066"/><stop offset=".45" stop-color="#ff9a3c"/><stop offset=".9" stop-color="#e8232a"/>
+          </linearGradient>
+          <mask id="sunCuts"><rect width="200" height="200" fill="#fff"/>
+            <rect y="104" width="200" height="3" fill="#000"/><rect y="116" width="200" height="4" fill="#000"/>
+            <rect y="128" width="200" height="5" fill="#000"/><rect y="140" width="200" height="6" fill="#000"/>
+            <rect y="152" width="200" height="7" fill="#000"/><rect y="165" width="200" height="8" fill="#000"/>
+            <rect y="178" width="200" height="9" fill="#000"/>
+          </mask>
+        </defs>
+        <circle cx="100" cy="100" r="100" fill="url(#sunGrad)" mask="url(#sunCuts)"/>
+      </svg>
+    </div>
+    <div class="horizon"></div>
+    <div class="floor"></div>
+  </div>
+  <header>
+    <a href="./">← All worksheets</a>
+    <h1>Hard Mode Quiz</h1>
+    <span class="stat hidden" id="stat"></span>
+    <div class="toggles"><button class="tog" id="musicBtn"></button><button class="tog" id="sfxBtn"></button></div>
+  </header>
+
+  <main>
+    <!-- Setup -->
+    <section class="screen" id="setup">
+      <div class="logo" role="img" aria-label="Worksheet Forge. Beyond the tens.">
+        <div class="wordmark" aria-hidden="true">
+          <svg class="wm" viewBox="-8 -10 1022 132" aria-hidden="true"><defs><linearGradient id="chrome-wmA" gradientUnits="userSpaceOnUse" x1="0" y1="-6" x2="0" y2="106"><stop offset="0" stop-color="#fffbe8"/><stop offset=".2" stop-color="#ffe38a"/><stop offset=".45" stop-color="#ffa21a"/><stop offset=".495" stop-color="#fffdf5"/><stop offset=".5" stop-color="#fff"/><stop offset=".56" stop-color="#ffc0a0"/><stop offset=".77" stop-color="#ff5a2a"/><stop offset=".9" stop-color="#e8231e"/><stop offset="1" stop-color="#ffd0bc"/></linearGradient><filter id="glow-wmA" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g id="wmA" fill="none" stroke-linejoin="round"><path transform="translate(14,0)" stroke-linecap="square" d="M11,11 L30,89 L53,40 L76,89 L95,11"/><path transform="translate(138,0)" stroke-linecap="butt" d="M36,11 H64 A25,25 0 0 1 89,36 V64 A25,25 0 0 1 64,89 H36 A25,25 0 0 1 11,64 V36 A25,25 0 0 1 36,11 Z"/><path transform="translate(256,0)" stroke-linecap="square" d="M11,89 V11 H58 A21,21 0 0 1 58,53 H11 M54,60 L81,89"/><path transform="translate(366,0)" stroke-linecap="square" d="M11,11 V89 M13,60 L81,11 M48,48 L81,89"/><path transform="translate(476,0)" stroke-linecap="square" d="M81,11 H33 Q11,11 11,30.5 Q11,50 33,50 H59 Q81,50 81,69.5 Q81,89 59,89 H11"/><path transform="translate(586,0)" stroke-linecap="square" d="M11,11 V89 M81,11 V89 M11,50 H81"/><path transform="translate(696,0)" stroke-linecap="square" d="M79,11 H11 V89 H79 M11,50 H66"/><path transform="translate(804,0)" stroke-linecap="square" d="M79,11 H11 V89 H79 M11,50 H66"/><path transform="translate(912,0)" stroke-linecap="square" d="M11,11 H81 M46,11 V89"/></g></defs><use href="#wmA" transform="translate(0,9)" stroke="#7a1a0c" stroke-width="31"/><use href="#wmA" stroke="#1c0504" stroke-width="31"/><use href="#wmA" stroke="#fff7f0" stroke-width="24"/><use href="#wmA" stroke="url(#chrome-wmA)" stroke-width="20"/><rect x="162" y="24" width="52" height="52" rx="17" fill="#1c0504"/><g filter="url(#glow-wmA)"><path d="M178,40 L198,60 M198,40 L178,60" stroke="#ffb31a" stroke-width="8" stroke-linecap="round" fill="none"/></g></svg>
+          <svg class="wm" viewBox="-8 -10 566 132" aria-hidden="true"><defs><linearGradient id="chrome-wmB" gradientUnits="userSpaceOnUse" x1="0" y1="-6" x2="0" y2="106"><stop offset="0" stop-color="#fffbe8"/><stop offset=".2" stop-color="#ffe38a"/><stop offset=".45" stop-color="#ffa21a"/><stop offset=".495" stop-color="#fffdf5"/><stop offset=".5" stop-color="#fff"/><stop offset=".56" stop-color="#ffc0a0"/><stop offset=".77" stop-color="#ff5a2a"/><stop offset=".9" stop-color="#e8231e"/><stop offset="1" stop-color="#ffd0bc"/></linearGradient><filter id="glow-wmB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g id="wmB" fill="none" stroke-linejoin="round"><path transform="translate(14,0)" stroke-linecap="square" d="M75,11 H11 V89 M11,50 H62"/><path transform="translate(118,0)" stroke-linecap="butt" d="M36,11 H64 A25,25 0 0 1 89,36 V64 A25,25 0 0 1 64,89 H36 A25,25 0 0 1 11,64 V36 A25,25 0 0 1 36,11 Z"/><path transform="translate(236,0)" stroke-linecap="square" d="M11,89 V11 H58 A21,21 0 0 1 58,53 H11 M54,60 L81,89"/><path transform="translate(346,0)" stroke-linecap="square" d="M83,27 Q83,11 62,11 H35 Q11,11 11,35 V65 Q11,89 35,89 H59 Q83,89 83,65 V54 H58"/><path transform="translate(458,0)" stroke-linecap="square" d="M79,11 H11 V89 H79 M11,50 H66"/></g></defs><use href="#wmB" transform="translate(0,9)" stroke="#7a1a0c" stroke-width="31"/><use href="#wmB" stroke="#1c0504" stroke-width="31"/><use href="#wmB" stroke="#fff7f0" stroke-width="24"/><use href="#wmB" stroke="url(#chrome-wmB)" stroke-width="20"/><rect x="142" y="24" width="52" height="52" rx="17" fill="#1c0504"/><g filter="url(#glow-wmB)"><path d="M155,50 H181" stroke="#ffb31a" stroke-width="7" stroke-linecap="round"/><circle cx="168" cy="38" r="4.6" fill="#ffb31a"/><circle cx="168" cy="62" r="4.6" fill="#ffb31a"/></g></svg>
+        </div>
+        <div class="tagline">BEYOND THE TENS.</div>
+      </div>
+      <div class="card">
+        <h2>Pick your practice</h2>
+        <p class="lead">Facts up to 15 × 15. Each question has 4 choices. Only one is right!</p>
+        <div class="ratings" id="ratings"></div>
+        <div class="resetrow"><button class="tog danger" id="resetRatings">Reset ratings</button></div>
+
+        <div class="group"><b>Mode</b>
+          <div class="chips" id="modeChips">
+            <button class="chip" data-v="game" aria-pressed="true">⏱ Timed game</button>
+            <button class="chip" data-v="practice" aria-pressed="false">Practice</button>
+          </div>
+        </div>
+
+        <div class="group"><b>Type</b>
+          <div class="chips" id="typeChips">
+            <button class="chip" data-v="mul" aria-pressed="true">× Multiply</button>
+            <button class="chip" data-v="div" aria-pressed="false">÷ Divide</button>
+            <button class="chip" data-v="mix" aria-pressed="false">Both</button>
+          </div>
+        </div>
+
+        <div class="group"><b>Which facts? (the number you multiply or divide by)</b>
+          <div class="chips" id="tableChips"></div>
+          <div class="chips" style="margin-top:8px">
+            <button class="chip small" id="allBtn">All</button>
+            <button class="chip small" id="noneBtn">None</button>
+          </div>
+        </div>
+
+        <div class="group" id="lenGroup"><b>How many questions?</b>
+          <div class="chips" id="lenChips">
+            <button class="chip" data-v="10" aria-pressed="false">10</button>
+            <button class="chip" data-v="20" aria-pressed="true">20</button>
+            <button class="chip" data-v="30" aria-pressed="false">30</button>
+          </div>
+        </div>
+
+        <div class="group hidden" id="timeGroup"><b>Seconds per question</b>
+          <div class="chips" id="timeChips">
+            <button class="chip" data-v="2" aria-pressed="false">2 sec</button>
+            <button class="chip" data-v="3" aria-pressed="false">3 sec</button>
+            <button class="chip" data-v="5" aria-pressed="false">5 sec</button>
+            <button class="chip" data-v="8" aria-pressed="false">8 sec</button>
+            <button class="chip" data-v="10" aria-pressed="true">10 sec</button>
+            <button class="chip" data-v="12" aria-pressed="false">12 sec</button>
+          </div>
+          <div class="rules">20 questions. Right answer <b>+1</b> · wrong answer <b>−2</b> · out of time <b>0</b>.
+            Not sure? It's better to let the time run out than to guess!</div>
+        </div>
+
+        <button class="go" id="startBtn">Start</button>
+      </div>
+    </section>
+
+    <!-- Quiz -->
+    <section class="screen hidden" id="quiz">
+      <div class="progress"><i id="bar"></i></div>
+      <div class="timer hidden" id="timer"><div class="track"><i id="tbar"></i></div><span class="secs" id="tsecs"></span></div>
+      <div class="countdown hidden" id="countdown"></div>
+      <div id="play">
+        <div class="problem" id="problem"></div>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="screen hidden" id="results">
+      <div class="card">
+        <h2 id="resTitle"></h2>
+        <div class="big" id="resScore"></div>
+        <div class="resrate" id="resRate"></div>
+        <div class="breakdown hidden" id="resBreak"></div>
+        <p class="best hidden" id="resBest"></p>
+        <div class="suggest hidden" id="suggest"></div>
+        <div id="resMissedWrap">
+          <b>Facts to practice:</b>
+          <ul class="missed" id="resMissed"></ul>
+        </div>
+        <div class="row" style="margin-top:20px">
+          <button class="go" id="redoBtn">Practice the missed ones</button>
+          <button class="go alt" id="againBtn">New round</button>
+        </div>
+        <button class="chip small" id="setupBtn" style="margin-top:14px">Change settings</button>
+        <div class="report" id="report"></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const GAME_LEN = 20, PTS_RIGHT = 1, PTS_WRONG = -2, PTS_TIMEOUT = 0;
+
+  // ---------- Sound: everything is synthesized with Web Audio, no audio files ----------
+  const Sound = (() => {
+    let ctx = null, master, musicBus, sfxBus, noiseBuf, timerId = 0, nextTime = 0, step = 0, playing = false;
+    const prefs = { music: true, sfx: true };
+    try { Object.assign(prefs, JSON.parse(localStorage.getItem("factsQuizRetroSound") || "{}")); } catch (e) {}
+    const savePrefs = () => { try { localStorage.setItem("factsQuizRetroSound", JSON.stringify(prefs)); } catch (e) {} };
+    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+    // iPhone/iPad notes:
+    //  - The silent switch mutes Web Audio unless the page plays as "media". Safari 17+ has navigator.audioSession for
+    //    that; older iOS gets the same effect from a silent looping <audio> element started on the first tap.
+    //  - An alarm, call or Siri "interrupts" the audio, and Safari may not restart it by itself. So every tap checks
+    //    the audio and restarts it, and if it can't be restarted, builds a fresh one on the next tap.
+    //  - After switching apps, iOS can leave the audio saying "running" while it plays nothing. So the first tap after
+    //    coming back always builds fresh audio, and a watchdog notices when the audio clock has stopped moving.
+    let keepAlive = null, needsRebuild = false, lastClock = -1;
+    function markStale() { needsRebuild = true; }
+    setInterval(() => {
+      if (!ctx || document.hidden) { lastClock = -1; return; }
+      if (ctx.state === "running" && lastClock >= 0 && ctx.currentTime === lastClock) needsRebuild = true;
+      lastClock = ctx.currentTime;
+    }, 1000);
+    function silentWavUrl() {
+      const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+      const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+      v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    }
+    function build() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.9;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+      master.connect(comp); comp.connect(ctx.destination);
+      musicBus = ctx.createGain(); musicBus.gain.value = prefs.music ? 0.16 : 0; musicBus.connect(master);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sfx ? 0.5 : 0; sfxBus.connect(master);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      ctx.onstatechange = () => { if (ctx && ctx.state !== "running" && !document.hidden) setTimeout(() => wake(false), 300); };
+      return true;
+    }
+    function rebuild() {
+      const wasPlaying = playing;
+      stopMusic();
+      try { if (ctx.state !== "closed") ctx.close().catch(() => {}); } catch (e) {}
+      ctx = null; needsRebuild = false;
+      if (!build()) return;
+      ctx.resume().catch(() => {});
+      if (wasPlaying) startMusic();
+    }
+    // Restart audio that an alarm, call or the app switcher stopped. fromTap: called inside a tap or key press.
+    function wake(fromTap = true) {
+      if (!ctx) return;
+      if (keepAlive && keepAlive.paused && fromTap) keepAlive.play().catch(() => {});
+      if (fromTap && (needsRebuild || ctx.state === "closed")) { rebuild(); return; }
+      if (ctx.state === "running") return;
+      ctx.resume().catch(() => {});
+      if (fromTap) setTimeout(() => { if (ctx && ctx.state !== "running" && !document.hidden) needsRebuild = true; }, 500);
+    }
+    function init() {                       // must run inside a tap or click
+      if (!ctx && !build()) return false;
+      if (!navigator.audioSession && !keepAlive) {
+        try { keepAlive = new Audio(silentWavUrl()); keepAlive.loop = true; keepAlive.setAttribute("playsinline", ""); } catch (e) {}
+      }
+      wake(true);
+      return true;
+    }
+
+    // One oscillator note with a simple envelope, optionally through a low-pass filter.
+    function tone(dest, { type = "square", f, f2, t, dur, vol = 0.3, a = 0.005, r = 0.08, cutoff, detune = 0 }) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = detune;
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a);
+      g.gain.setValueAtTime(vol, t + Math.max(a, dur - r)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      let node = o;
+      if (cutoff) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cutoff; lp.Q.value = 2; o.connect(lp); node = lp; }
+      node.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function noise(dest, { t, dur, vol, type = "highpass", freq = 7000 }) {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + 0.02);
+    }
+
+    // ---- Sound effects ----
+    const sfx = fn => () => { if (ctx && prefs.sfx) fn(ctx.currentTime + 0.01); };
+    const correct = sfx(t => {                                   // bright "ding-ding" up a fifth, with sparkle
+      tone(sfxBus, { type: "square", f: mtof(84), t, dur: 0.09, vol: 0.22, cutoff: 5000 });
+      tone(sfxBus, { type: "square", f: mtof(91), t: t + 0.08, dur: 0.22, vol: 0.22, cutoff: 5000 });
+      tone(sfxBus, { type: "triangle", f: mtof(103), t: t + 0.08, dur: 0.3, vol: 0.12 });
+    });
+    const wrong = sfx(t => {                                     // game-show buzzer
+      tone(sfxBus, { type: "sawtooth", f: 150, f2: 110, t, dur: 0.45, vol: 0.3, cutoff: 900 });
+      tone(sfxBus, { type: "sawtooth", f: 156, f2: 113, t, dur: 0.45, vol: 0.3, cutoff: 900 });
+    });
+    const timeout = sfx(t => {                                   // sad slide down
+      tone(sfxBus, { type: "triangle", f: 660, f2: 180, t, dur: 0.55, vol: 0.3 });
+      tone(sfxBus, { type: "square", f: 330, f2: 90, t, dur: 0.55, vol: 0.08, cutoff: 1500 });
+    });
+    const beep = go => sfx(t => {                                // countdown: 3 short beeps, then a long high GO
+      tone(sfxBus, { type: "square", f: go ? mtof(88) : mtof(76), t, dur: go ? 0.45 : 0.16, vol: 0.25, cutoff: 4000 });
+      if (go) tone(sfxBus, { type: "sawtooth", f: mtof(76), t, dur: 0.45, vol: 0.12, cutoff: 3000 });
+    })();
+    // Menu picks: a quick rising blip for "on", a falling one for "off", a single blip for other buttons
+    const select = kind => sfx(t => {
+      if (kind === "off") { tone(sfxBus, { type: "square", f: mtof(79), f2: mtof(72), t, dur: 0.08, vol: 0.14, cutoff: 3500 }); return; }
+      tone(sfxBus, { type: "square", f: mtof(kind === "on" ? 79 : 84), t, dur: 0.05, vol: 0.14, cutoff: 4000 });
+      if (kind === "on") tone(sfxBus, { type: "square", f: mtof(86), t: t + 0.045, dur: 0.07, vol: 0.14, cutoff: 4000 });
+    })();
+    const fanfare = sfx(t => {                                   // end-of-game "ta-da"
+      [72, 76, 79, 84].forEach((m, i) => tone(sfxBus, { type: "square", f: mtof(m), t: t + i * 0.11, dur: i === 3 ? 0.6 : 0.14, vol: 0.18, cutoff: 4500 }));
+      tone(sfxBus, { type: "sawtooth", f: mtof(60), t: t + 0.33, dur: 0.6, vol: 0.12, cutoff: 1800 });
+    });
+
+    // ---- Background music: an A-minor synthwave loop, i–VI–III–VII (Am, F, C, G), 112 BPM ----
+    const BPM = 112, S16 = 60 / BPM / 4;
+    const chords = [
+      { bass: 45, pad: [57, 60, 64] },   // Am
+      { bass: 41, pad: [57, 60, 65] },   // F
+      { bass: 48, pad: [55, 60, 64] },   // C
+      { bass: 43, pad: [55, 59, 62] },   // G
+    ];
+    const arpOrder = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 2, 3];
+    function scheduleStep(s, t) {
+      const bar = Math.floor(s / 16) % 4, i = s % 16, c = chords[bar];
+      // Drums: four-on-the-floor kick, snare on 2 and 4, eighth-note hats
+      if (i % 4 === 0) tone(musicBus, { type: "sine", f: 140, f2: 45, t, dur: 0.22, vol: 0.9, a: 0.002, r: 0.15 });
+      if (i === 4 || i === 12) { noise(musicBus, { t, dur: 0.18, vol: 0.45, type: "bandpass", freq: 1800 }); tone(musicBus, { type: "triangle", f: 190, f2: 140, t, dur: 0.1, vol: 0.25 }); }
+      if (i % 2 === 0) noise(musicBus, { t, dur: 0.04, vol: i % 4 === 2 ? 0.16 : 0.08 });
+      // Bass: pulsing eighths, root and octave
+      if (i % 2 === 0) tone(musicBus, { type: "sawtooth", f: mtof(c.bass + (i % 4 === 2 ? 12 : 0)), t, dur: S16 * 1.8, vol: 0.35, cutoff: 700, a: 0.005, r: 0.06 });
+      // Pad: one long detuned chord per bar
+      if (i === 0) for (const m of c.pad) for (const dt of [-8, 8])
+        tone(musicBus, { type: "sawtooth", f: mtof(m), t, dur: S16 * 16, vol: 0.05, a: 0.35, r: 0.5, cutoff: 1400, detune: dt });
+      // Lead arpeggio: chord tones climbing, sixteenths
+      const tones = [...c.pad.map(m => m + 12), c.pad[0] + 24, c.pad[1] + 24];
+      tone(musicBus, { type: "square", f: mtof(tones[arpOrder[i]]), t, dur: S16 * 0.9, vol: 0.07, cutoff: 3200, a: 0.003, r: 0.05 });
+      // Little game-show sting on the last beat of every 4 bars
+      if (bar === 3 && i === 14) tone(musicBus, { type: "square", f: mtof(81), t, dur: S16 * 2, vol: 0.08, cutoff: 3500 });
+    }
+    function pump() {
+      if (!ctx || ctx.state !== "running") return;
+      if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
+      while (nextTime < ctx.currentTime + 0.15) { scheduleStep(step, nextTime); step++; nextTime += S16; }
+    }
+    function startMusic() {
+      if (!ctx || playing) return;
+      playing = true; step = 0; nextTime = ctx.currentTime + 0.1;
+      pump(); timerId = setInterval(pump, 30);
+    }
+    function stopMusic() { playing = false; clearInterval(timerId); }
+
+    function setMusic(on) { prefs.music = on; savePrefs(); if (ctx) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.05); }
+    function setSfx(on) { prefs.sfx = on; savePrefs(); if (ctx) sfxBus.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.02); }
+
+    return { init, wake, markStale, select, correct, wrong, timeout, beep, fanfare, startMusic, stopMusic, setMusic, setSfx, prefs };
+  })();
+
+  // Sound toggles in the header
+  function paintToggles() {
+    $("musicBtn").setAttribute("aria-pressed", String(Sound.prefs.music));
+    $("musicBtn").textContent = Sound.prefs.music ? "Music on" : "Music off";
+    $("sfxBtn").setAttribute("aria-pressed", String(Sound.prefs.sfx));
+    $("sfxBtn").textContent = Sound.prefs.sfx ? "Sounds on" : "Sounds off";
+  }
+  paintToggles();
+  $("musicBtn").addEventListener("click", () => {
+    Sound.init(); Sound.setMusic(!Sound.prefs.music);
+    if (Sound.prefs.music) Sound.startMusic();
+    paintToggles();
+  });
+  $("sfxBtn").addEventListener("click", () => { Sound.init(); Sound.setSfx(!Sound.prefs.sfx); paintToggles(); if (Sound.prefs.sfx) Sound.select("on"); });
+  // Menu: a click sound for every pick, and the music starts with the first tap (browsers need a tap before any sound)
+  $("setup").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    Sound.init();
+    if (Sound.prefs.music) Sound.startMusic();
+    const pressed = b.getAttribute("aria-pressed");
+    Sound.select(pressed === "true" ? "on" : pressed === "false" ? "off" : "tap");
+  });
+  // Change settings / Play again on the results page get the plain click too
+  for (const id of ["setupBtn", "againBtn", "redoBtn"]) $(id).addEventListener("pointerdown", () => { Sound.init(); Sound.select("tap"); });
+  // Pause the music when the app is in the background
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { Sound.stopMusic(); Sound.markStale(); return; }
+    Sound.wake(false);
+    if (Sound.prefs.music && $("setup").classList.contains("hidden")) Sound.startMusic();
+  });
+  // Any tap or key press brings sound back after an alarm or call
+  for (const ev of ["pointerdown", "touchend", "keydown"]) document.addEventListener(ev, () => Sound.wake(true), true);
+  window.addEventListener("pageshow", e => { if (e.persisted) Sound.markStale(); });
+
+
+  // ---------- Settings ----------
+  const state = { mode: "game", type: "mul", tables: new Set([11, 12, 13, 14, 15]), len: 20, secs: 10 };
+  try {
+    const saved = JSON.parse(localStorage.getItem("factsQuizHardSettings") || "null");
+    // First visit: Timed game at 10 seconds with 11–15. After that, the last used mode, timer and facts are remembered.
+    if (saved) Object.assign(state, saved, { tables: new Set(saved.tables || [...state.tables]) });
+  } catch (e) {}
+  const save = () => { try { localStorage.setItem("factsQuizHardSettings", JSON.stringify({ ...state, tables: [...state.tables] })); } catch (e) {} };
+
+  function pressGroup(groupId, value) {
+    for (const b of $(groupId).querySelectorAll(".chip")) b.setAttribute("aria-pressed", String(b.dataset.v === String(value)));
+  }
+  $("tableChips").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(n => `<button class="chip" data-n="${n}">${n}</button>`).join("");
+  function paintSetup() {
+    pressGroup("modeChips", state.mode); pressGroup("typeChips", state.type);
+    pressGroup("lenChips", state.len); pressGroup("timeChips", state.secs);
+    for (const b of $("tableChips").children) b.setAttribute("aria-pressed", String(state.tables.has(+b.dataset.n)));
+    $("lenGroup").classList.toggle("hidden", state.mode === "game");
+    $("timeGroup").classList.toggle("hidden", state.mode !== "game");
+    $("startBtn").disabled = state.tables.size === 0;
+    $("startBtn").textContent = state.mode === "game" ? "Start the game" : "Start";
+  }
+  paintSetup();
+
+  const chipSetter = (groupId, key, num) => $(groupId).addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    state[key] = num ? +b.dataset.v : b.dataset.v; paintSetup(); save();
+  });
+  chipSetter("modeChips", "mode"); chipSetter("typeChips", "type");
+  chipSetter("lenChips", "len", true); chipSetter("timeChips", "secs", true);
+  $("tableChips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const n = +b.dataset.n; state.tables.has(n) ? state.tables.delete(n) : state.tables.add(n); paintSetup(); save();
+  });
+  $("allBtn").addEventListener("click", () => { state.tables = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]); paintSetup(); save(); });
+  $("noneBtn").addEventListener("click", () => { state.tables = new Set(); paintSetup(); save(); });
+
+  // ---------- Facts and wrong answers ----------
+  // Multiplication: a × b, where one number is a chosen fact and the other is 1–9.
+  // Division: (d × q) ÷ d = q, where d is a chosen fact and q is 1–9 (single-digit answer).
+  function factPool() {
+    const pool = [];
+    // The other number runs 1–9, but 1 is left out completely unless 1 is turned on
+    const others = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].filter(k => k > 1 || state.tables.has(1));
+    for (const t of state.tables) for (const k of others) {
+      if (state.type !== "div") pool.push(Math.random() < 0.5 ? { op: "mul", a: t, b: k } : { op: "mul", a: k, b: t });
+      if (state.type !== "mul") pool.push({ op: "div", d: t, q: k });
+    }
+    return pool;
+  }
+
+  const reverse = n => n >= 10 && n < 100 && n % 10 !== Math.floor(n / 10) && n % 10 !== 0 ? Number(String(n).split("").reverse().join("")) : null;
+
+  // Pick 3 wrong answers, most likely mistakes first.
+  function wrongAnswers(f) {
+    const right = answerOf(f), out = [];
+    const add = (list, max) => {
+      for (const v of shuffle(list.slice()))
+        if (out.length < max && v != null && v > 0 && v !== right && !out.includes(v)) out.push(v);
+    };
+    if (f.op === "mul") {
+      const { a, b } = f;
+      const nextFact = [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b];  // slipped to the next fact in the table
+      add(nextFact, 2);
+      add(right >= 100 ? [right + 10, right - 10]                            // carry slip on big products
+                       : [a > 1 && b > 1 ? a + b : null, reverse(right)], 3);   // added instead, or flipped the digits
+      add(nextFact, 3);
+      add([right + 1, right - 1, right + 2, right - 2, right + 10], 3);
+    } else {
+      const { d, q } = f;
+      add([q + 1, q - 1], 2);                       // one fact off
+      add([d !== q ? d : null, q + 2, q - 2], 3);  // answered with the number divided by, or two facts off
+      add([q + 3, q - 3, q + 4], 3);
+    }
+    return out;
+  }
+  const answerOf = f => f.op === "mul" ? f.a * f.b : f.q;
+  const problemText = f => f.op === "mul" ? `${f.a} × ${f.b}` : `${f.d * f.q} ÷ ${f.d}`;
+  const factText = f => f.op === "mul" ? `${f.a} × ${f.b} = ${f.a * f.b}` : `${f.d * f.q} ÷ ${f.d} = ${f.q}`;
+  const helpText = f => f.op === "mul" ? `${f.a} × ${f.b} = <b>${f.a * f.b}</b>`
+    : `${f.d * f.q} ÷ ${f.d} = <b>${f.q}</b>, because ${f.q} × ${f.d} = ${f.d * f.q}`;
+
+  // ---------- Round state ----------
+  let round = [], idx = 0, timed = false, locked = false;
+  let nRight = 0, nWrong = 0, nLate = 0, points = 0, missed = [];
+  let log = [], qStart = 0;
+  let token = 0;                 // bumps every question/round so old timers can't fire late
+  let tStart = 0, rafId = 0, advanceId = 0;
+
+  function makeFacts(n) {
+    const facts = [];
+    while (facts.length < n) facts.push(...shuffle(factPool()).slice(0, n - facts.length));   // small pools repeat
+    return facts;
+  }
+
+  let fullRun = true;
+  function startRound(facts, isTimed, isFullRun = true) {
+    fullRun = isFullRun;
+    stopTimer(); clearTimeout(advanceId); token++;
+    Sound.init(); if (Sound.prefs.music) Sound.startMusic();
+    round = facts; idx = 0; timed = isTimed;
+    nRight = nWrong = nLate = points = 0; missed = []; log = [];
+    $("timer").classList.toggle("hidden", !timed);
+    show("quiz");
+    if (timed) countdown(token); else ask();
+  }
+  const newRound = () => startRound(makeFacts(state.mode === "game" ? GAME_LEN : state.len), state.mode === "game");
+
+  // 3-2-1 before a timed game
+  function countdown(tk) {
+    $("play").classList.add("hidden"); $("countdown").classList.remove("hidden");
+    $("tbar").style.width = "100%"; $("tbar").classList.remove("low"); $("tsecs").textContent = state.secs;
+    updateStat();
+    let n = 3;
+    const step = () => {
+      if (tk !== token) return;
+      if (n === 0) { Sound.beep(true); $("countdown").classList.add("hidden"); $("play").classList.remove("hidden"); ask(); return; }
+      const el = $("countdown"); el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+      Sound.beep(false); el.textContent = n--; setTimeout(step, 700);
+    };
+    step();
+  }
+
+  function updateStat() {
+    $("stat").textContent = timed
+      ? `${Math.min(idx + 1, round.length)} of ${round.length} · Score ${String(points).replace("-", "−")}`
+      : `${Math.min(idx + 1, round.length)} of ${round.length} · ${nRight} right`;
+  }
+
+  function ask() {
+    const f = round[idx]; locked = false; token++;
+    $("problem").innerHTML = `${problemText(f)} = <span class="q">?</span>`;
+    const choices = shuffle([answerOf(f), ...wrongAnswers(f)]);
+    $("answers").innerHTML = choices.map((v, i) => `<button class="ans" data-v="${v}"><span class="k">${i + 1}</span>${v}</button>`).join("");
+    $("feedback").className = "feedback"; $("feedback").innerHTML = "";
+    $("bar").style.width = (idx / round.length * 100) + "%";
+    updateStat();
+    qStart = performance.now();
+    $("tbar").classList.remove("review"); $("tbar").style.transition = "none";
+    if (timed) startTimer(token);
+  }
+
+  // ---------- Timer ----------
+  function startTimer(tk) {
+    const total = state.secs * 1000;
+    tStart = performance.now();
+    const tick = now => {
+      if (tk !== token || locked) return;
+      const left = Math.max(0, total - (now - tStart));
+      $("tbar").style.width = (left / total * 100) + "%";
+      $("tbar").classList.toggle("low", left < Math.min(1500, total * 0.3));
+      $("tsecs").textContent = Math.ceil(left / 1000);
+      if (left <= 0) { timeUp(); return; }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+  function stopTimer() { cancelAnimationFrame(rafId); }
+  // After a wrong answer the bar refills and drains while the right answer stays on screen.
+  function reviewBar(ms) {
+    const b = $("tbar");
+    b.classList.remove("low"); b.classList.add("review"); b.style.transition = "none"; b.style.width = "100%";
+    void b.offsetWidth;
+    b.style.transition = `width ${ms}ms linear`; b.style.width = "0%";
+    $("tsecs").textContent = "";
+  }
+
+  function reveal(chosen) {
+    const right = answerOf(round[idx]);
+    for (const b of $("answers").children) {
+      if (+b.dataset.v === right) b.classList.add("right");
+      else if (b === chosen) b.classList.add("wrong");
+      else b.classList.add("dim");
+    }
+  }
+
+  function advanceAfter(ms) {
+    const tk = token;
+    advanceId = setTimeout(() => { if (tk === token) next(); }, ms);
+  }
+
+  function timeUp() {
+    if (locked) return;
+    locked = true; stopTimer();
+    const f = round[idx];
+    nLate++; points += PTS_TIMEOUT; missed.push(f);
+    log.push({ f, given: null, res: "t", ms: state.secs * 1000 });
+    reveal(null); Sound.timeout();
+    $("feedback").className = "feedback late";
+    $("feedback").innerHTML = `<span class="pts">0</span><span>Time's up! ${helpText(f)}</span>`;
+    updateStat(); advanceAfter(1800);
+  }
+
+  function choose(btn) {
+    if (locked || !btn) return;
+    locked = true; stopTimer();
+    const f = round[idx], right = answerOf(f), isRight = +btn.dataset.v === right;
+    const ms = timed ? Math.min(performance.now() - qStart, state.secs * 1000) : performance.now() - qStart;
+    log.push({ f, given: +btn.dataset.v, res: isRight ? "r" : "w", ms });
+    reveal(btn);
+    if (isRight) {
+      nRight++; points += timed ? PTS_RIGHT : 0; Sound.correct();
+      $("feedback").className = "feedback good";
+      $("feedback").innerHTML = timed ? `<span class="pts">+1</span><span>${pick(["Correct!", "Great job!", "Nice!"])}</span>`
+                                      : pick(["Correct!", "Great job!", "You got it!", "Nice!"]);
+      updateStat(); advanceAfter(timed ? 650 : 900);
+    } else {
+      nWrong++; points += timed ? PTS_WRONG : 0; missed.push(f); Sound.wrong();
+      $("feedback").className = "feedback bad";
+      if (timed) {
+        $("feedback").innerHTML = `<span class="pts">−2</span><span>${helpText(f)}</span><button class="next" id="nextBtn">Next →</button>`;
+        $("nextBtn").addEventListener("click", next);   // skip the rest of the review
+        const review = Math.max(3, state.secs) * 1000;   // review as long as the timer, but never under 3 seconds
+        updateStat(); reviewBar(review); advanceAfter(review);
+      } else {
+        $("feedback").innerHTML = `<span>${helpText(f)}</span><button class="next" id="nextBtn">Next →</button>`;
+        $("nextBtn").addEventListener("click", next);
+        $("nextBtn").focus();
+        updateStat();
+      }
+    }
+  }
+
+  function next() {
+    clearTimeout(advanceId);
+    idx++;
+    if (idx < round.length) ask(); else finish();
+  }
+
+  // ---------- Results ----------
+  // ---------- Skill rating (Elo-style), one for × and one for ÷ ----------
+  // Every answered question is a "match" between the player's rating and the fact's difficulty.
+  // Score for a question: wrong 0, out of time 0.1, right 0.6 to 1.0 (1.0 at 1 s or faster, 0.6 at 8 s or slower; hard mode is a notch more generous).
+  // The rating moves by K × (score − expected score). K is 24 for the first 40 questions, then 12.
+  const RATING_KEY = "factsQuizHardRating", START = 1000;
+  const HARD = { 1: 0, 2: 1, 3: 3, 4: 4, 5: 2, 6: 6, 7: 7, 8: 7, 9: 5, 10: 1, 11: 3, 12: 7, 13: 8, 14: 8, 15: 6 };   // how hard each number's facts usually are
+  const TIERS = [[1500, "Diamond", "#7ff0ff"], [1350, "Platinum", "#d8c8ff"], [1200, "Gold", "#ffcc33"],
+                 [1050, "Silver", "#cfd6e4"], [900, "Bronze", "#e0a070"], [-Infinity, "Starter", "#e6bfa8"]];
+  const tierOf = r => TIERS.find(t => r >= t[0]);
+  const loadRatings = () => { try { return JSON.parse(localStorage.getItem(RATING_KEY) || "{}"); } catch (e) { return {}; } };
+  const saveRatings = r => { try { localStorage.setItem(RATING_KEY, JSON.stringify(r)); } catch (e) {} };
+  const factDifficulty = f => f.op === "mul" ? 700 + 45 * (HARD[f.a] + HARD[f.b]) : 760 + 45 * (HARD[f.d] + HARD[f.q]);
+  function questionScore(e) {
+    if (e.res === "w") return 0;
+    if (e.res === "t") return 0.1;
+    return 0.6 + 0.4 * Math.min(1, Math.max(0, (8 - e.ms / 1000) / 7));
+  }
+  // The rating number shows from the first run. The rank (Bronze, Silver...) appears after RUNS_TO_RATE full runs.
+  const RUNS_TO_RATE = 5;
+  const runsOf = p => p.runs ?? Math.min(RUNS_TO_RATE, Math.floor((p.n || 0) / 20));   // older saves: 20 questions = 1 run
+  const isRated = p => runsOf(p) >= RUNS_TO_RATE;
+  function updateRatings() {
+    const all = loadRatings(), changes = {};
+    for (const e of log) {
+      const op = e.f.op, p = all[op] || (all[op] = { r: START, n: 0, hist: [] });
+      if (!changes[op]) changes[op] = { before: p.r };
+      const expected = 1 / (1 + Math.pow(10, (factDifficulty(e.f) - p.r) / 400));
+      p.r += (p.n < 40 ? 24 : 12) * (questionScore(e) - expected);
+      p.n++;
+    }
+    for (const op in changes) {
+      const p = all[op];
+      changes[op].wasRated = isRated(p);
+      p.runs = runsOf(p) + (fullRun ? 1 : 0);
+      changes[op].rated = isRated(p); changes[op].runs = p.runs;
+      p.hist = (p.hist || []).concat(Math.round(p.r)).slice(-30);
+      p.last = Math.round(p.r) - Math.round(changes[op].before);
+      changes[op].after = p.r; changes[op].delta = p.last;
+    }
+    saveRatings(all);
+    return changes;
+  }
+  function spark(hist) {
+    if (!hist || hist.length < 2) return "";
+    const lo = Math.min(...hist) - 5, hi = Math.max(...hist) + 5, W = 200, H = 34;
+    const pts = hist.map((v, i) => `${(i / (hist.length - 1) * W).toFixed(1)},${(H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1)}`).join(" ");
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#ff9f1c" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+  }
+  const sign = d => d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0";
+  function paintRatings() {
+    const all = loadRatings();
+    $("ratings").innerHTML = [["mul", "× Multiplication"], ["div", "÷ Division"]].map(([op, name]) => {
+      const p = all[op];
+      const runs = p ? runsOf(p) : 0;
+      if (!p) return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier">Unranked</span></div>
+          <div class="none">No rating yet. Play a round to get one!</div>
+          <div class="dots">${Array.from({ length: RUNS_TO_RATE }, () => "<i></i>").join("")}</div>
+          <div class="meta">Rank after ${RUNS_TO_RATE} full runs with ${op === "mul" ? "×" : "÷"} facts.</div></div>`;
+      if (runs < RUNS_TO_RATE) {
+        const left = RUNS_TO_RATE - runs, r = Math.round(p.r);
+        return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier">Unranked</span></div>
+          <div class="num">${r}${p.last ? `<small class="${p.last > 0 ? "up" : "down"}">${sign(p.last)}</small>` : ""}</div>
+          <div class="dots">${Array.from({ length: RUNS_TO_RATE }, (_, i) => `<i class="${i < runs ? "on" : ""}"></i>`).join("")}</div>
+          <div class="meta">Rank in ${left} more run${left === 1 ? "" : "s"}</div></div>`;
+      }
+      const r = Math.round(p.r), t = tierOf(r);
+      return `<div class="rate"><div class="top"><span class="op">${name}</span><span class="tier" style="--tc:${t[2]}">${t[1]}</span></div>
+        <div class="num">${r}${p.last ? `<small class="${p.last > 0 ? "up" : "down"}">${sign(p.last)}</small>` : ""}</div>
+        ${spark(p.hist)}<div class="meta">${p.n} questions answered</div></div>`;
+    }).join("");
+  }
+  paintRatings();
+  let resetTimer = 0;
+  $("resetRatings").addEventListener("click", () => {
+    const b = $("resetRatings");
+    if (b.dataset.armed !== "true") {
+      b.dataset.armed = "true"; b.textContent = "Tap again to reset both ratings and ranks";
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { b.dataset.armed = "false"; b.textContent = "Reset ratings"; }, 4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    try { localStorage.removeItem(RATING_KEY); } catch (e) {}
+    b.dataset.armed = "false"; b.textContent = "Ratings reset";
+    setTimeout(() => { b.textContent = "Reset ratings"; }, 2000);
+    paintRatings();
+  });
+
+  // ---------- Suggested next level ----------
+  // Starting-point rules (easy to tune):
+  //  Harder:  the MEDIAN answer time is under half of the next faster timer, with 85%+ right and at most 2 wrong.
+  //  Easier:  the AVERAGE answer time is above 70% of the current timer, or 4+ ran out of time, or 5+ were wrong.
+  //  Out-of-time questions count as the full timer length in both numbers.
+  const LEVELS = [12, 10, 8, 5, 3, 2];
+  const UP_MEDIAN_SHARE = 0.5, DOWN_AVERAGE_SHARE = 0.7, UP_ACCURACY = 0.85, UP_MAX_WRONG = 2, DOWN_TIMEOUTS = 4, DOWN_WRONG = 5;
+  let suggestion = null;
+
+  const secW = n => `${n} second${n === 1 ? "" : "s"}`;
+  function suggestNext() {
+    if (!log.length) return null;
+    const times = log.map(e => e.ms / 1000).sort((x, y) => x - y);
+    const mid = times.length >> 1;
+    const median = times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
+    const average = times.reduce((t, v) => t + v, 0) / times.length;
+    const acc = nRight / log.length, med = median.toFixed(1), avg = average.toFixed(1), pct = Math.round(acc * 100);
+    const accurate = acc >= UP_ACCURACY && nWrong <= UP_MAX_WRONG;
+
+    if (!timed) {          // practice: suggest a starting timer for the game
+      const fit = [...LEVELS].reverse().find(l => median <= l * UP_MEDIAN_SHARE) || LEVELS[0];
+      return accurate
+        ? { kind: "up", title: `Try the timed game at ${secW(fit)}`, why: `Half your answers took <strong>${med} s</strong> or less with <strong>${pct}%</strong> right.`, secs: fit, label: `Play at ${fit} sec` }
+        : { kind: "same", title: "Keep practicing", why: `You got <strong>${pct}%</strong> right. Aim for 85% before trying the timed game.` };
+    }
+
+    const i = LEVELS.indexOf(state.secs), next = LEVELS[i + 1], prev = LEVELS[i - 1];
+    if (average > state.secs * DOWN_AVERAGE_SHARE || nLate >= DOWN_TIMEOUTS || nWrong >= DOWN_WRONG) {
+      const why = nWrong >= DOWN_WRONG ? `<strong>${nWrong}</strong> wrong answers this round. Slowing down helps.`
+        : nLate >= DOWN_TIMEOUTS ? `<strong>${nLate}</strong> questions ran out of time.`
+        : `Your answers averaged <strong>${avg} s</strong>, close to the ${state.secs}-second limit.`;
+      return prev
+        ? { kind: "down", title: `Try a little more time: ${secW(prev)}`, why, secs: prev, label: `Play at ${prev} sec` }
+        : { kind: "down", title: "Try Practice mode for a bit", why: why + " Practice has no timer.", mode: "practice", label: "Practice mode" };
+    }
+    if (accurate && median < (next || state.secs) * UP_MEDIAN_SHARE) {
+      return next
+        ? { kind: "up", title: `Ready for the next level: ${secW(next)}?`, why: `Half your answers took <strong>${med} s</strong> or less, under half of ${secW(next)}, with <strong>${pct}%</strong> right.`, secs: next, label: `Try ${next} sec` }
+        : { kind: "up", title: "Top speed!", why: `Half your answers took <strong>${med} s</strong> or less at the fastest timer. Try adding more facts, or Both (× and ÷).`, setup: true, label: "Change facts" };
+    }
+    const goal = ((next || state.secs) * UP_MEDIAN_SHARE).toFixed(1);
+    return { kind: "same", title: `Stay at ${secW(state.secs)}`,
+      why: next ? `Half your answers took <strong>${med} s</strong> or less. The ${next}-second level opens up when that is under <strong>${goal} s</strong> with 85% right.`
+                : `Half your answers took <strong>${med} s</strong> or less. Keep it under <strong>${goal} s</strong> with 85% right to try more facts.` };
+  }
+
+  function paintSuggestion() {
+    suggestion = suggestNext();
+    const el = $("suggest");
+    el.classList.toggle("hidden", !suggestion);
+    if (!suggestion) return;
+    el.className = `suggest ${suggestion.kind}`;
+    el.innerHTML = `<div><b>${suggestion.title}</b><p>${suggestion.why}</p></div>${suggestion.label ? `<button id="suggestBtn">${suggestion.label}</button>` : ""}`;
+    if (suggestion.label) $("suggestBtn").addEventListener("click", () => {
+      if (suggestion.setup) { token++; show("setup"); return; }
+      if (suggestion.secs) { state.secs = suggestion.secs; state.mode = "game"; }
+      if (suggestion.mode) state.mode = suggestion.mode;
+      paintSetup(); save(); newRound();
+    });
+  }
+
+  function bestKey() { return `factsQuizHardBest|${state.type}|${[...state.tables].sort().join("")}|${state.secs}`; }
+
+  function finish() {
+    token++; stopTimer();
+    $("bar").style.width = "100%";
+    const uniq = [...new Map(missed.map(f => [factText(f), f])).values()];
+    $("resBreak").classList.toggle("hidden", !timed);
+    $("resBest").classList.toggle("hidden", !timed);
+    if (timed) {
+      $("resTitle").textContent = points >= 18 ? "Amazing game!" : points >= 12 ? "Great game!" : points >= 5 ? "Nice try!" : "Keep practicing!";
+      $("resScore").textContent = `${String(points).replace("-", "−")} point${Math.abs(points) === 1 ? "" : "s"}`;
+      $("resBreak").innerHTML = `<span class="r">${nRight} right (+${nRight})</span>
+        <span class="w">${nWrong} wrong (${nWrong ? "−" + nWrong * 2 : "0"})</span>
+        <span class="t">${nLate} out of time (0)</span>`;
+      let best = null;
+      try { best = localStorage.getItem(bestKey()); } catch (e) {}
+      best = best === null ? null : +best;
+      const isNew = best === null || points > best;
+      if (isNew) { try { localStorage.setItem(bestKey(), String(points)); } catch (e) {} }
+      $("resBest").className = "best" + (isNew && best !== null ? " new" : "");
+      $("resBest").textContent = best === null ? `First game with these settings (${state.secs} sec).`
+        : isNew ? `New best score! The old best was ${best}.`
+        : `Best score with these settings (${state.secs} sec): ${best}`;
+    } else {
+      const pct = nRight / round.length;
+      $("resTitle").textContent = pct === 1 ? "Perfect score!" : pct >= 0.8 ? "Great work!" : pct >= 0.6 ? "Good practice!" : "Keep practicing!";
+      $("resScore").textContent = `${nRight} / ${round.length}`;
+    }
+    paintSuggestion();
+    const changes = updateRatings();
+    $("resRate").innerHTML = Object.entries(changes).map(([op, c]) => {
+      const r = Math.round(c.after), t = tierOf(r), label = op === "mul" ? "× rating" : "÷ rating";
+      const change = `<b class="${c.delta > 0 ? "up" : c.delta < 0 ? "down" : ""}">(${sign(c.delta)})</b>`;
+      if (!c.rated) {
+        const left = RUNS_TO_RATE - c.runs;
+        return `<span>${label} ${r} ${change} · rank in ${left} more run${left === 1 ? "" : "s"}</span>`;
+      }
+      if (!c.wasRated) return `<span class="unlock">${label} ${r} ${change} · rank unlocked: ${t[1]}!</span>`;
+      return `<span>${label} ${r} <b class="${c.delta > 0 ? "up" : c.delta < 0 ? "down" : ""}">(${sign(c.delta)})</b> · ${t[1]}</span>`;
+    }).join("");
+    $("resMissedWrap").classList.toggle("hidden", uniq.length === 0);
+    $("redoBtn").classList.toggle("hidden", uniq.length === 0);
+    $("redoBtn").textContent = timed ? "Practice missed (no timer)" : "Practice the missed ones";
+    $("againBtn").textContent = timed ? "Play again" : "New round";
+    $("resMissed").innerHTML = uniq.map(f => `<li>${factText(f)}</li>`).join("");
+    $("report").innerHTML = reportHTML();
+    Sound.fanfare();
+    show("results");
+  }
+
+  // ---------- End-of-round report ----------
+  const sec = ms => (ms / 1000).toFixed(1);
+  function reportHTML() {
+    if (!log.length) return "";
+    const answered = log.filter(e => e.res !== "t");
+    // Bins: half seconds for 3 and 5 second games, whole seconds otherwise; practice caps at a "10+" bin.
+    const width = timed && state.secs <= 2 ? 0.25 : timed && state.secs <= 5 ? 0.5 : 1;   // 8, 10 and 12 sec games use 1-second bins
+    const nBins = timed ? Math.round(state.secs / width)
+                        : Math.min(10, Math.max(3, Math.ceil(Math.max(...answered.map(e => e.ms), 1) / 1000)));
+    const bins = Array.from({ length: nBins }, () => ({ r: 0, w: 0, t: 0 }));
+    for (const e of answered) bins[Math.min(nBins - 1, Math.floor(e.ms / 1000 / width))][e.res]++;
+    const late = log.length - answered.length;
+    const cols = bins.map((b, i) => {
+      const lo = +(i * width).toFixed(2), hi = +((i + 1) * width).toFixed(2);
+      return { ...b, label: !timed && i === nBins - 1 && nBins === 10 ? `${lo}+` : `${lo}–${hi}` };
+    });
+    if (timed) cols.push({ r: 0, w: 0, t: late, label: "Out of time" });
+    const maxN = Math.max(1, ...cols.map(c => c.r + c.w + c.t)), H = 160;
+    const seg = (n, cls) => n ? `<div class="seg ${cls}" style="height:${n / maxN * H}px" title="${n}"></div>` : "";
+    const chart = `<div class="chart">${cols.map(c => {
+        const n = c.r + c.w + c.t;
+        return `<div class="col"><div class="n">${n || ""}</div>${seg(c.w, "w")}${seg(c.t, "t")}${seg(c.r, "r")}</div>`;
+      }).join("")}</div>
+      <div class="xl">${cols.map(c => `<span>${c.label}</span>`).join("")}</div>
+      <div class="xcap">Seconds to answer</div>
+      <div class="key"><span><i class="r"></i>Right</span><span><i class="w"></i>Wrong</span>${timed ? '<span><i class="t"></i>Out of time</span>' : ""}</div>`;
+
+    const rights = log.filter(e => e.res === "r");
+    const avg = a => a.length ? sec(a.reduce((t, e) => t + e.ms, 0) / a.length) + " s" : "–";
+    const fastest = rights.length ? sec(Math.min(...rights.map(e => e.ms))) + " s" : "–";
+    const summary = `Average time: ${avg(answered)} · on right answers: ${avg(rights)} · fastest right answer: ${fastest}`;
+
+    const resCell = e => timed ? { r: "✓ +1", w: "✗ −2", t: "⏱ 0" }[e.res] : { r: "✓ Right", w: "✗ Wrong" }[e.res];
+    const ansCell = e => e.res === "r" ? `${answerOf(e.f)}`
+      : `${e.given === null ? "—" : `<s>${e.given}</s>`} → ${answerOf(e.f)}`;
+    const rows = log.map((e, i) => `<tr class="${e.res}"><td class="num">${i + 1}</td><td>${problemText(e.f)}</td>
+        <td>${ansCell(e)}</td><td class="num">${e.res === "t" ? "—" : sec(e.ms) + " s"}</td><td>${resCell(e)}</td></tr>`).join("");
+    const table = `<table class="log"><thead><tr><th class="num">#</th><th>Problem</th><th>Answer</th><th class="num">Time</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+    return `<h3>Time per answer</h3><p class="sum">${summary}</p>${chart}
+      <h3 style="margin-top:24px">Every problem</h3>${table}`;
+  }
+
+  function show(id) {
+    document.body.classList.toggle("playing", id === "quiz");
+    if (id !== "quiz") window.scrollTo(0, 0);
+    if (id === "setup") paintRatings();
+    for (const s of ["setup", "quiz", "results"]) $(s).classList.toggle("hidden", s !== id);
+    $("stat").classList.toggle("hidden", id !== "quiz");
+  }
+
+  $("startBtn").addEventListener("click", newRound);
+  $("againBtn").addEventListener("click", newRound);
+  $("setupBtn").addEventListener("click", () => { token++; show("setup"); });
+  $("redoBtn").addEventListener("click", () => {
+    const uniq = [...new Map(missed.map(f => [factText(f), f])).values()];
+    startRound(shuffle(uniq.concat(uniq)), false, false);   // each missed fact twice, no timer; not a full run
+  });
+  // Answer as soon as the finger touches the button, so a tiny slide can't turn the tap into a drag.
+  // The click listener stays for keyboards and screen readers; a second event for the same tap is ignored.
+  $("answers").addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    const b = e.target.closest(".ans"); if (!b) return;
+    e.preventDefault(); choose(b);
+  });
+  $("answers").addEventListener("click", e => choose(e.target.closest(".ans")));
+  document.addEventListener("keydown", e => {
+    if ($("quiz").classList.contains("hidden")) return;
+    if (/^[1-4]$/.test(e.key) && !locked) choose($("answers").children[+e.key - 1]);
+    else if ((e.key === "Enter" || e.key === " ") && locked && $("nextBtn")) { e.preventDefault(); next(); }
+  });
+  // If the app is hidden mid-game (switching apps), the timer keeps running by wall clock, which is fair and simple.
+}
+</script>
+</body>
+</html>

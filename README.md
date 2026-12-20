@@ -26,4 +26,8 @@ Play it here: https://worksheet-forge.github.io/MathWorksheets/facts-quiz.html
 - **Look and sound:** a retro neon theme with sound effects for right, wrong, out of time and the 3-2-1 countdown, plus synthwave background music. Music and sounds each have an on/off button, and all audio is made in the browser, with no sound files. On iPhone and iPad, sound plays even with the silent switch on, and any tap brings sound back after an alarm or call.
 - **After each round:** a chart of how long each answer took (right, wrong and out of time) and a problem-by-problem table with the answer, time and result.
 
+### Hard mode
+
+`facts-quiz-hard.html` (https://worksheet-forge.github.io/MathWorksheets/facts-quiz-hard.html) is the same quiz with facts up to 15 × 15, a red and orange theme, and the subtitle BEYOND THE TENS. It starts with the 11–15 facts and a 10-second timer, and offers 2, 3, 5, 8, 10 and 12 second timers. Speed counts a notch more generously for its ratings (full credit at 1 s, 60% at 8 s). Its settings, best scores and ratings are kept separate from the regular quiz.
+
 Settings and best scores stay in each device's browser. Nothing is collected.
