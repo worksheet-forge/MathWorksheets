@@ -32,8 +32,8 @@
   .fields { font-size: 12pt; line-height: 2; text-align: right; }
   .fields span { display: inline-block; width: 2.2in; border-bottom: 1px solid #111; }
 
-  .grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
-  .cell { padding: 0.12in 0.1in; border-right: 1px dashed #bbb; border-bottom: 1px dashed #bbb; }
+  .grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .cell { overflow: hidden; padding: 0.12in 0.1in; border-right: 1px dashed #bbb; border-bottom: 1px dashed #bbb; }
   .cell:nth-child(3n) { border-right: 0; }
   .cell:nth-last-child(-n+3) { border-bottom: 0; }
   .num { font-size: 11pt; font-weight: 700; color: #555; }
@@ -61,7 +61,7 @@
   @media print {
     body { background: #fff; }
     .controls { display: none; }
-    .sheet { margin: 0; box-shadow: none; padding: 0; width: auto; height: 10in; break-after: page; }
+    .sheet { margin: 0; box-shadow: none; padding: 0; width: auto; height: 9.3in; overflow: hidden; break-inside: avoid; page-break-inside: avoid; break-after: page; }
     .sheet:last-child { break-after: auto; }
   }
   .hidden { display: none !important; }

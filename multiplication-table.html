@@ -49,7 +49,7 @@
   @media print {
     body { background: #fff; }
     .controls { display: none; }
-    .sheet { margin: 0; box-shadow: none; padding: 0; width: auto; height: 10in; break-after: page; }
+    .sheet { margin: 0; box-shadow: none; padding: 0; width: auto; height: 9.3in; overflow: hidden; break-inside: avoid; page-break-inside: avoid; break-after: page; }
     .sheet:last-child { break-after: auto; }
     .mt th, .mt th.corner, .mt tr:nth-child(even) td, .mt td.dup { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
@@ -118,7 +118,7 @@
 
   function tableHTML(isKey) {
     const n = rows.length;
-    const cs = (7.3 / (n + 1)).toFixed(3) + "in";            // square cells that fill the page width
+    const cs = (6.9 / (n + 1)).toFixed(3) + "in";            // square cells that fill the page width
     const fs = n > 10 ? "15pt" : "17pt";
     let h = `<table class="mt" style="--cs:${cs};--fs:${fs}"><tr><th class="corner">×</th>${cols.map(c => `<th>${c}</th>`).join("")}</tr>`;
     rows.forEach((r, ri) => {
